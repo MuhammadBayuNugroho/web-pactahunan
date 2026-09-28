@@ -43,6 +43,16 @@ function doGet(e) {
     return ContentService.createTextOutput(JSON.stringify(readSpData()))
       .setMimeType(ContentService.MimeType.JSON);
   }
+
+  if (action === 'getPeriods') {
+    return ContentService.createTextOutput(JSON.stringify(getPeriodsData()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  if (action === 'getActivityLogs') {
+    return ContentService.createTextOutput(JSON.stringify(getActivityLogsData()))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
   
   return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Action tidak dikenal" }))
     .setMimeType(ContentService.MimeType.JSON);
@@ -141,6 +151,7 @@ function doPost(e) {
     if (action === 'submitLike')       return handleSubmitLike(ss, data);
     if (action === 'submitView')       return handleSubmitView(ss, data);
     if (action === 'submitKomentar')   return handleSubmitKomentar(ss, data);
+    if (action === 'logActivity')      return handleLogActivity(ss, data);
     
     return createJsonResponse({ status: "error", message: "Action POST tidak dikenal" });
 
@@ -874,3 +885,77 @@ function handleSubmitKomentar(ss, data) {
   ]);
   return createJsonResponse({ status: "success", message: "Komentar berhasil ditambahkan." });
 }
+
+function handleLogActivity(ss, data) {
+  var headers = ["ID", "UserID", "RoleID", "UnitID", "PeriodID", "Action", "Module", "RecordID", "Description", "OldValue", "NewValue", "IPAddress", "CreatedAt"];
+  var sheet = getOrCreateSheet(ss, 'activity_logs', headers);
+  sheet.appendRow([
+    data.id || String(Date.now()),
+    data.userId || "",
+    data.roleId || "",
+    data.unitId || "",
+    data.periodId || "",
+    data.action || "",
+    data.module || "",
+    data.recordId || "",
+    data.description || "",
+    data.oldValue || "",
+    data.newValue || "",
+    data.ipAddress || "",
+    data.createdAt || new Date().toISOString()
+  ]);
+  return createJsonResponse({ status: "success", message: "Activity Log direkam" });
+}
+
+function getActivityLogsData() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('activity_logs');
+  if (!sheet) return [];
+  var values = sheet.getDataRange().getValues();
+  if (values.length <= 1) return [];
+  var logs = [];
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    logs.push({
+      id: String(row[0]),
+      userId: String(row[1]),
+      roleId: String(row[2]),
+      unitId: String(row[3]),
+      periodId: String(row[4]),
+      action: String(row[5]),
+      module: String(row[6]),
+      recordId: String(row[7]),
+      description: String(row[8]),
+      oldValue: String(row[9]),
+      newValue: String(row[10]),
+      ipAddress: String(row[11]),
+      createdAt: String(row[12])
+    });
+  }
+  return logs;
+}
+
+function getPeriodsData() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var defaultPeriods = [
+    ["prd_2023_2025", "2023–2025", 2023, 2025, "ARCHIVED"],
+    ["prd_2025_2027", "2025–2027", 2025, 2027, "ACTIVE"],
+    ["prd_2027_2029", "2027–2029", 2027, 2029, "ARCHIVED"]
+  ];
+  var sheet = getOrCreateSheet(ss, "periods", ["ID", "Nama Periode", "Tahun Mulai", "Tahun Selesai", "Status"], defaultPeriods);
+  var values = sheet.getDataRange().getValues();
+  var periods = [];
+  if (values.length <= 1) return periods;
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    periods.push({
+      id: String(row[0]).trim(),
+      name: String(row[1]).trim(),
+      startYear: Number(row[2]) || 0,
+      endYear: Number(row[3]) || 0,
+      status: String(row[4]).trim()
+    });
+  }
+  return periods;
+}
+

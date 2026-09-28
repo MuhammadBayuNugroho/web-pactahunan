@@ -12,11 +12,11 @@
       "static/chunks/4bd1b696-409494caf8c83275.js",
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
-      "static/css/5101586f386edf93.css",
+      "static/css/5963a3586ce33153.css",
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/layout-2e9f141946a3b5fe.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/layout-6707308c59d744a8.js"
     ],
     "/admin/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -25,16 +25,8 @@
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/admin/page-36709f5d699bd130.js"
-    ],
-    "/administrasi/page": [
-      "static/chunks/webpack-525e8c92d913e10e.js",
-      "static/chunks/4bd1b696-409494caf8c83275.js",
-      "static/chunks/255-fd23c1ca0966ed5f.js",
-      "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/administrasi/page-bbf4d1e9a2240c59.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/admin/page-0b220077e1b56a7f.js"
     ],
     "/berita/[id]/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -43,18 +35,16 @@
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/berita/[id]/page-b35ab989b3823880.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/berita/[id]/page-b78284a82affc239.js"
     ],
-    "/berita/page": [
+    "/administrasi/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/berita/page-b6d735cd477a88bb.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/administrasi/page-dfccabc245f22b09.js"
     ],
     "/dashboard/pac/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -63,8 +53,18 @@
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/dashboard/pac/page-b08ba7d1363abe26.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/dashboard/pac/page-efb9ef7871750990.js"
+    ],
+    "/berita/page": [
+      "static/chunks/webpack-525e8c92d913e10e.js",
+      "static/chunks/4bd1b696-409494caf8c83275.js",
+      "static/chunks/255-fd23c1ca0966ed5f.js",
+      "static/chunks/main-app-96f54452a128664d.js",
+      "static/chunks/619-f072ac750404f9da.js",
+      "static/chunks/239-c511f7dcec0016bd.js",
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/berita/page-32af2422eecfb718.js"
     ],
     "/dashboard/ranting/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -72,8 +72,8 @@
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/dashboard/ranting/page-0d561394b821b2f6.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/dashboard/ranting/page-f6d866128396f8a4.js"
     ],
     "/kaderisasi/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -81,8 +81,8 @@
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/kaderisasi/page-ac6358227f317c52.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/kaderisasi/page-e64204dfb7f52d6a.js"
     ],
     "/kalender/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -90,8 +90,8 @@
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/kalender/page-4fa4794ae3f12574.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/kalender/page-45d952279190e288.js"
     ],
     "/kegiatan/[slug]/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -99,16 +99,16 @@
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/kegiatan/[slug]/page-a9723f867a430fcf.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/kegiatan/[slug]/page-9ad728399febadcf.js"
     ],
     "/kontak/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/kontak/page-a0da0b2d01da4158.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/kontak/page-776a440f0211473c.js"
     ],
     "/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -118,16 +118,16 @@
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/239-c511f7dcec0016bd.js",
       "static/chunks/539-dac12b7bb00225e2.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/page-71a01c70bac87915.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/page-dbf47e19616204ad.js"
     ],
     "/repository/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/940-cc5ea246823f9786.js",
-      "static/chunks/app/repository/page-6a28f65b809aa0ee.js"
+      "static/chunks/288-d11b9d44c81d605c.js",
+      "static/chunks/app/repository/page-3187039162d789ae.js"
     ]
   }
 }

@@ -6,61 +6,37 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp, Role } from "@/lib/context/AppContext";
 
-const LIST_RANTING = [
-  "Kecapi I",
-  "Kecapi II",
-  "Kecapi III",
-  "Tahunan",
-  "Mantingan",
-  "Langon",
-  "Sukodono",
-  "Tegalsambi",
-  "Petekeyan",
-  "Mangunan",
-  "Semat",
-  "Teluk Awur",
-  "Senenan",
-  "Krapyak",
-  "Platar",
-  "Ngabul",
-  "Demangan"
-];
-
-const LIST_KOMISARIAT = [
-  "MTs Al Hidayah",
-  "MTs Mada Nusantara",
-  "MA Mada Nusantara",
-  "MTs NU Nahdlatul Fata",
-  "MA NU Nahdlatul Fata",
-  "MA Masalikil Huda",
-  "MA Al Anwar",
-  "MTs Al Anwar",
-  "MTs Al Ikhlas",
-  "MTs Zumratul Wildan",
-  "SMK Al Hidayah",
-  "MA Zumratul Wildan",
-  "MTs Masalikil Huda",
-  "MA Mafatihul Akhlaq",
-  "MTs Mafatihul Akhlaq"
-];
-
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { user, login } = useApp();
-  const [pin, setPin] = useState("");
+  const { user, login, periods, units, activePeriod } = useApp();
+
   const [selectedRole, setSelectedRole] = useState<Role>("admin_ranting");
-  const [selectedPimpinan, setSelectedPimpinan] = useState("Mantingan");
+  const [selectedUnitId, setSelectedUnitId] = useState<string>("");
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(activePeriod?.id || "prd_2025_2027");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  // Update default selected pimpinan when role changes
+  const rantingUnits = units.filter((u) => u.type === "RANTING");
+  const komisariatUnits = units.filter((u) => u.type === "KOMISARIAT");
+
+  // Auto set unit when role changes
   useEffect(() => {
-    if (selectedRole === "admin_ranting") {
-      setSelectedPimpinan(LIST_RANTING[0]);
-    } else if (selectedRole === "admin_komisariat") {
-      setSelectedPimpinan(LIST_KOMISARIAT[0]);
+    if (selectedRole === "admin_ranting" && rantingUnits.length > 0) {
+      setSelectedUnitId(rantingUnits[0].id);
+    } else if (selectedRole === "admin_komisariat" && komisariatUnits.length > 0) {
+      setSelectedUnitId(komisariatUnits[0].id);
+    } else {
+      setSelectedUnitId("pac_tahunan");
     }
-  }, [selectedRole]);
+  }, [selectedRole, units]);
+
+  // Sync default period
+  useEffect(() => {
+    if (activePeriod) {
+      setSelectedPeriodId(activePeriod.id);
+    }
+  }, [activePeriod]);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -75,12 +51,15 @@ export default function AdminLoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!pin) return;
+    if (!password) {
+      setErrorMsg("Password otorisasi wajib diisi.");
+      return;
+    }
 
     setSubmitting(true);
     setErrorMsg("");
 
-    const success = await login(pin, selectedPimpinan, selectedRole);
+    const success = await login(password, selectedUnitId, selectedRole, selectedPeriodId);
     setSubmitting(false);
 
     if (success) {
@@ -90,16 +69,21 @@ export default function AdminLoginPage() {
         router.push("/dashboard/pac");
       }
     } else {
-      setErrorMsg("PIN Administrator salah. Akses ditolak.");
+      setErrorMsg("Password / PIN otorisasi salah. Akses ditolak.");
     }
   };
 
-  const activePimpinanList = selectedRole === "admin_ranting" ? LIST_RANTING : LIST_KOMISARIAT;
+  const activeUnitsList =
+    selectedRole === "admin_ranting"
+      ? rantingUnits
+      : selectedRole === "admin_komisariat"
+      ? komisariatUnits
+      : [units.find((u) => u.type === "PAC") || { id: "pac_tahunan", name: "PAC IPNU IPPNU Tahunan" }];
 
   return (
-    <div className="flex items-center justify-center min-h-[80vh] px-4 py-8">
+    <div className="flex items-center justify-center min-h-[85vh] px-4 py-8 bg-slate-50/50">
       <div className="w-full max-w-md space-y-4">
-        {/* Back Link */}
+        {/* Back Link & Header Badge */}
         <div className="flex items-center justify-between px-2">
           <Link
             href="/"
@@ -107,7 +91,9 @@ export default function AdminLoginPage() {
           >
             <i className="fas fa-arrow-left text-[10px]"></i> Kembali ke Beranda
           </Link>
-          <span className="text-[11px] font-bold text-slate-400">Portal Keamanan</span>
+          <span className="text-[11px] font-bold text-violet-600 bg-violet-50 px-3 py-1 rounded-full border border-violet-100">
+            PESANTUN Console v2.0
+          </span>
         </div>
 
         <form
@@ -123,55 +109,69 @@ export default function AdminLoginPage() {
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-700 text-white flex items-center justify-center mx-auto text-lg shadow-md shadow-violet-200">
               <i className="fas fa-shield-alt"></i>
             </div>
-            <h2 className="text-xl font-black tracking-tight text-slate-900">Admin & Portal Login</h2>
-            <p className="text-xs text-slate-500 font-medium">Konsol autentikasi pimpinan IPNU IPPNU se-Kecamatan Tahunan</p>
+            <h2 className="text-xl font-black tracking-tight text-slate-900">Login Administrator</h2>
+            <p className="text-xs text-slate-500 font-medium">Konsol Autentikasi Pengurus IPNU IPPNU Tahunan</p>
           </div>
 
           <div className="space-y-4 relative z-10">
-            {/* Role Select */}
+            {/* 1. Role Select */}
             <div className="space-y-1">
               <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                Peran / Level Otoritas
+                1. Peran / Level Otoritas (Role)
               </label>
               <select
                 value={selectedRole}
-                onChange={(e) => {
-                  const role = e.target.value as Role;
-                  setSelectedRole(role);
-                }}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-brand-purple transition"
+                onChange={(e) => setSelectedRole(e.target.value as Role)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-900 font-bold focus:outline-none focus:border-violet-600 focus:bg-white transition"
               >
-                <option value="admin_ranting">Pimpinan Ranting Desa (17 Ranting)</option>
-                <option value="admin_komisariat">Pimpinan Komisariat Sekolah (15 PK)</option>
-                <option value="admin_pac">Pengurus Harian PAC Tahunan</option>
-                <option value="super_admin">Super Admin / Departemen IT</option>
+                <option value="admin_ranting">Admin Pimpinan Ranting (Desa)</option>
+                <option value="admin_komisariat">Admin Pimpinan Komisariat (Sekolah)</option>
+                <option value="admin_pac">Admin PAC Tahunan</option>
+                <option value="super_admin">Super Admin / IT Coordinator</option>
               </select>
             </div>
 
-            {/* Entity Select (PR/PK specific) */}
-            {(selectedRole === "admin_ranting" || selectedRole === "admin_komisariat") && (
-              <div className="space-y-1">
-                <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                  {selectedRole === "admin_ranting" ? "Nama Pimpinan Ranting (Desa)" : "Nama Pimpinan Komisariat (Sekolah)"}
-                </label>
-                <select
-                  value={selectedPimpinan}
-                  onChange={(e) => setSelectedPimpinan(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-brand-purple transition"
-                >
-                  {activePimpinanList.map((p) => (
-                    <option key={p} value={p}>
-                      {selectedRole === "admin_ranting" ? `PR IPNU IPPNU ${p}` : `PK IPNU IPPNU ${p}`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            {/* PIN Input */}
+            {/* 2. Unit Select */}
             <div className="space-y-1">
               <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                PIN Keamanan
+                2. Unit Pimpinan (Unit)
+              </label>
+              <select
+                value={selectedUnitId}
+                onChange={(e) => setSelectedUnitId(e.target.value)}
+                disabled={selectedRole === "admin_pac" || selectedRole === "super_admin"}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-900 font-bold focus:outline-none focus:border-violet-600 focus:bg-white transition disabled:opacity-75 disabled:bg-slate-100"
+              >
+                {activeUnitsList.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 3. Period Select */}
+            <div className="space-y-1">
+              <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                3. Periode Kepengurusan (Period Context)
+              </label>
+              <select
+                value={selectedPeriodId}
+                onChange={(e) => setSelectedPeriodId(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs text-slate-900 font-bold focus:outline-none focus:border-violet-600 focus:bg-white transition"
+              >
+                {periods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    Periode Khidmat {p.name} {p.status === "ACTIVE" ? "(Aktif Portal)" : "(Arsip)"}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* 4. Password Input */}
+            <div className="space-y-1">
+              <label className="block text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
+                4. Password Otorisasi
               </label>
               <div className="relative">
                 <i className="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -179,13 +179,13 @@ export default function AdminLoginPage() {
                   type="password"
                   required
                   placeholder="••••••••"
-                  value={pin}
-                  onChange={(e) => setPin(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-10 pr-4 text-sm text-slate-900 tracking-widest font-mono font-bold focus:outline-none focus:border-brand-purple transition placeholder-slate-300"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3.5 pl-10 pr-4 text-sm text-slate-900 tracking-widest font-mono font-bold focus:outline-none focus:border-violet-600 focus:bg-white transition placeholder-slate-300"
                 />
               </div>
               {errorMsg && (
-                <p className="text-[11px] font-extrabold text-red-500 flex items-center gap-1.5 pt-1">
+                <p className="text-[11px] font-bold text-red-500 flex items-center gap-1.5 pt-1">
                   <i className="fas fa-exclamation-circle"></i> {errorMsg}
                 </p>
               )}
@@ -195,21 +195,21 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-black text-xs uppercase tracking-wider transition duration-300 shadow-md shadow-violet-200 flex items-center justify-center gap-2 relative z-10"
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-black text-xs uppercase tracking-wider transition duration-300 shadow-lg shadow-violet-200 flex items-center justify-center gap-2 relative z-10"
           >
             {submitting ? (
               <>
-                <i className="fas fa-spinner fa-spin"></i> Memverifikasi PIN...
+                <i className="fas fa-spinner fa-spin"></i> Memverifikasi Context...
               </>
             ) : (
               <>
-                <i className="fas fa-sign-in-alt"></i> Masuk Ke Dashboard
+                <i className="fas fa-sign-in-alt"></i> MASUK CONSOLE
               </>
             )}
           </button>
 
           <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-[10px] text-slate-400 leading-normal text-center">
-            <span className="font-bold text-slate-500">Bantuan Akses:</span> Hubungi Sekretariat PAC Tahunan jika PIN kepengurusan Anda belum aktif atau lupa PIN.
+            <span className="font-bold text-slate-500">Info Akses:</span> Gunakan password/PIN yang terdaftar untuk unit & periode yang dipilih (Default PIN Ranting: <code className="font-mono bg-slate-200 px-1 py-0.5 rounded text-slate-700">ranting123</code>, PAC: <code className="font-mono bg-slate-200 px-1 py-0.5 rounded text-slate-700">pac123</code>).
           </div>
         </form>
       </div>

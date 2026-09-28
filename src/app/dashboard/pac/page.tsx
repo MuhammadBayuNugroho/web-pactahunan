@@ -29,10 +29,10 @@ import {
 
 export default function PacDashboard() {
   const router = useRouter();
-  const { user, logout, showToast, appData, dataLoading, refreshData } = useApp();
+  const { user, logout, showToast, appData, dataLoading, refreshData, logActivity, activeContext, activePeriod } = useApp();
   
   // Tab control
-  const [activeTab, setActiveTab] = useState<"sp" | "makesta" | "repo" | "berita" | "settings">("sp");
+  const [activeTab, setActiveTab] = useState<"sp" | "administrasi" | "makesta" | "repo" | "berita" | "settings">("sp");
 
   // Database lists
   const [spIpnu, setSpIpnu] = useState<SpItem[]>([]);
@@ -40,6 +40,34 @@ export default function PacDashboard() {
   const [makestaList, setMakestaList] = useState<MakestaItem[]>([]);
   const [repoList, setRepoList] = useState<RepoItem[]>([]);
   const [beritaList, setBeritaList] = useState<BeritaItem[]>([]);
+  const [lettersList, setLettersList] = useState<any[]>([
+    {
+      id: "let_01",
+      ticketNumber: "REQ-2026-0891",
+      type: "REKOMENDASI_SP",
+      unitName: "PR IPNU Mantingan",
+      noSurat: "012/PR/IPNU/VII/2026",
+      tglSurat: "2026-07-28",
+      senderName: "Rekan Ahmad Syarif",
+      senderPhone: "6282242147243",
+      perihal: "Permohonan Rekomendasi Surat Pengesahan (SP) PR IPNU Mantingan Period 2026-2028",
+      status: "DIVERIFIKASI",
+      catatan: "Berkas fisik permohonan sedang diverifikasi keabsahannya oleh Sekretaris PAC.",
+    },
+    {
+      id: "let_02",
+      ticketNumber: "TKT-2026-4819",
+      type: "UNDANGAN",
+      unitName: "PK IPNU IPPNU MA Mada Nusantara",
+      noSurat: "005/PK/IPNU-IPPNU/VIII/2026",
+      tglSurat: "2026-08-01",
+      senderName: "Rekanita Sofia",
+      senderPhone: "6282242147243",
+      perihal: "Undangan Pelantikan & Makesta PK Mada Nusantara",
+      status: "DISETUJUI",
+      catatan: "Surat disposisi diterima & perwakilan PAC dijadwalkan hadir.",
+    },
+  ]);
 
   // Search queries per tab
   const [spSearch, setSpSearch] = useState("");

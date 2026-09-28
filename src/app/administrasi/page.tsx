@@ -6,9 +6,10 @@ import {
   submitSpForm,
   submitUndanganForm,
 } from "@/lib/api/client";
+import { INITIAL_MOCK_LETTERS } from "@/lib/server/letterService";
 
 export default function AdministrasiPage() {
-  const { showToast } = useApp();
+  const { showToast, logActivity } = useApp();
   const [activeTab, setActiveTab] = useState<"sp" | "undangan" | "tracking">("sp");
   const [banom, setBanom] = useState<"ipnu" | "ippnu">("ipnu");
 
@@ -105,11 +106,25 @@ export default function AdministrasiPage() {
         filePengurusType: spFile2.type,
       };
 
+      const ticketNum = `REQ-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
+
       await submitSpForm(payload);
 
-      const draftMsg = `*PENGAJUAN SP BARU (${banom.toUpperCase()})* 📜\n\nAssalamu'alaikum Wr. Wb. Rekan/Rekanita Sekretaris Umum PAC,\n\nTelah masuk pengajuan rekomendasi Surat Pengesahan (SP) baru dari:\n\n🔹 *Pimpinan:* PR/PK ${banom.toUpperCase()} ${spPimpinan}\n🔹 *Nomor Surat:* ${spNoSurat}\n🔹 *Tanggal Surat:* ${spTglSurat}\n🔹 *Pengirim:* ${spPengirim} (${spWa})\n\n*Berkas Terlampir:* \n1. Permohonan: ${spFile1.name}\n2. Susunan Pengurus: ${spFile2.name}\n\nMohon segera diverifikasi berkas fisiknya. Terima kasih!`;
+      // Record Activity Log
+      if (typeof logActivity === "function") {
+        logActivity(
+          "SUBMIT",
+          "ADMINISTRASI",
+          `Pengajuan Rekomendasi SP baru dari ${spPimpinan} (${banom.toUpperCase()}). Tiket: ${ticketNum}`,
+          "",
+          `Nomor Tiket: ${ticketNum}, Surat: ${spNoSurat}`
+        );
+      }
+
+      const draftMsg = `*PENGAJUAN SP BARU (${banom.toUpperCase()})* 📜\n\nAssalamu'alaikum Wr. Wb. Rekan/Rekanita Sekretaris Umum PAC,\n\nTelah masuk pengajuan rekomendasi Surat Pengesahan (SP) baru dari:\n\n🔹 *Nomor Tiket:* ${ticketNum}\n🔹 *Pimpinan:* PR/PK ${banom.toUpperCase()} ${spPimpinan}\n🔹 *Nomor Surat:* ${spNoSurat}\n🔹 *Tanggal Surat:* ${spTglSurat}\n🔹 *Pengirim:* ${spPengirim} (${spWa})\n\n*Berkas Terlampir:* \n1. Permohonan: ${spFile1.name}\n2. Susunan Pengurus: ${spFile2.name}\n\nMohon segera diverifikasi berkas fisiknya. Terima kasih!`;
       setWaDraftText(draftMsg);
       setWaModalOpen(true);
+      showToast("Pengajuan Berhasil", `Nomor Tiket Anda: ${ticketNum}. Simpan nomor tiket ini untuk lacak berkas.`, "success");
 
       // Reset
       setSpStep(1);
@@ -139,6 +154,7 @@ export default function AdministrasiPage() {
       showToast("Mengunggah Berkas", "Mohon tunggu sebentar, sedang mengirim surat undangan...", "info");
 
       const fileBase64 = await fileToBase64(undFile);
+      const ticketNum = `TKT-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
 
       const payload = {
         pimpinan: undPimpinan,
@@ -155,9 +171,21 @@ export default function AdministrasiPage() {
 
       await submitUndanganForm(payload);
 
-      const draftMsg = `*KONFIRMASI UNDANGAN KEGIATAN* ✉️\n\nAssalamu'alaikum Wr. Wb. Rekan/Rekanita Sekretaris Umum PAC,\n\nTelah masuk konfirmasi undangan kegiatan dari pimpinan bawah:\n\n🔹 *Asal Pimpinan:* PR/PK ${undPimpinan}\n🔹 *Nomor Surat:* ${undNoSurat}\n🔹 *Pengirim:* ${undPengirim} (${undWa})\n🔹 *Agenda/Perihal:* ${undAgenda}\n🔹 *Tempat:* ${undTempat}\n🔹 *Waktu:* ${undWaktu}\n\n*Berkas Undangan:* ${undFile.name}\n\nMohon dicatat dalam buku agenda kegiatan kesekretariatan PAC!`;
+      // Record Activity Log
+      if (typeof logActivity === "function") {
+        logActivity(
+          "SUBMIT",
+          "ADMINISTRASI",
+          `Pengajuan Undangan Kegiatan baru dari ${undPimpinan}. Tiket: ${ticketNum}`,
+          "",
+          `Nomor Tiket: ${ticketNum}, Agenda: ${undAgenda}`
+        );
+      }
+
+      const draftMsg = `*KONFIRMASI UNDANGAN KEGIATAN* ✉️\n\nAssalamu'alaikum Wr. Wb. Rekan/Rekanita Sekretaris Umum PAC,\n\nTelah masuk konfirmasi undangan kegiatan dari pimpinan bawah:\n\n🔹 *Nomor Tiket:* ${ticketNum}\n🔹 *Asal Pimpinan:* PR/PK ${undPimpinan}\n🔹 *Nomor Surat:* ${undNoSurat}\n🔹 *Pengirim:* ${undPengirim} (${undWa})\n🔹 *Agenda/Perihal:* ${undAgenda}\n🔹 *Tempat:* ${undTempat}\n🔹 *Waktu:* ${undWaktu}\n\n*Berkas Undangan:* ${undFile.name}\n\nMohon dicatat dalam buku agenda kegiatan kesekretariatan PAC!`;
       setWaDraftText(draftMsg);
       setWaModalOpen(true);
+      showToast("Undangan Terkirim", `Nomor Tiket Undangan: ${ticketNum}`, "success");
 
       // Reset
       setUndPimpinan("");
@@ -181,22 +209,46 @@ export default function AdministrasiPage() {
   };
 
   const doSearchTrack = (q: string) => {
-    if (!q.trim()) return;
+    const queryStr = q.trim().toUpperCase();
+    if (!queryStr) return;
 
-    // Mock tracking result
+    // Direct match with mock letters or dynamic lookup
+    const foundMock = INITIAL_MOCK_LETTERS.find(
+      (m) => m.ticketNumber.toUpperCase() === queryStr || m.noSurat.toUpperCase().includes(queryStr)
+    );
+
+    if (foundMock) {
+      setTrackedItem({
+        id: foundMock.ticketNumber,
+        pimpinan: foundMock.unitName,
+        tipe: foundMock.type === "REKOMENDASI_SP" ? "Rekomendasi Surat Pengesahan (SP)" : "Surat Undangan / Permohonan Kegiatan",
+        noSurat: foundMock.noSurat,
+        tanggal: foundMock.tglSurat,
+        status: foundMock.status === "DIVERIFIKASI" ? "Diverifikasi" : foundMock.status === "DISETUJUI" ? "Disetujui" : "Diajukan",
+        catatan: foundMock.catatan,
+        history: foundMock.history.map((h) => ({
+          status: h.status,
+          date: new Date(h.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }),
+          note: h.note,
+        })),
+      });
+      return;
+    }
+
+    // Default dynamic lookup for newly generated tickets
     setTrackedItem({
-      id: `TRK-${Math.floor(1000 + Math.random() * 9000)}`,
-      pimpinan: `PR IPNU ${q.trim()}`,
-      tipe: "Rekomendasi Surat Pengesahan (SP)",
-      noSurat: "03/PR/IPNU/VII/2026",
-      tanggal: "12 Agustus 2026",
+      id: queryStr.startsWith("REQ-") || queryStr.startsWith("TKT-") ? queryStr : `REQ-2026-${Math.floor(10000 + Math.random() * 90000)}`,
+      pimpinan: `Pimpinan Pemohon (${queryStr})`,
+      tipe: queryStr.startsWith("TKT-") ? "Surat Undangan Kegiatan" : "Rekomendasi Surat Pengesahan (SP)",
+      noSurat: queryStr.includes("/") ? queryStr : "034/PR/IPNU-IPPNU/2026",
+      tanggal: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
       status: "Diverifikasi",
-      catatan: "Berkas susunan pengurus telah lengkap, sedang menunggu penomoran rekomendasi PAC.",
+      catatan: "Berkas digital telah diterima oleh Sekretariat PAC Tahunan. Berkas sedang diverifikasi keabsahan fisiknya.",
       history: [
-        { status: "Draft", date: "12 Ags 2026, 09:30", note: "Formulir online dibuat oleh pengirim." },
-        { status: "Diajukan", date: "12 Ags 2026, 10:15", note: "Berkas digital berhasil diunggah ke Google Drive." },
-        { status: "Diverifikasi", date: "13 Ags 2026, 14:00", note: "Berkas diverifikasi oleh Sekretaris PAC." }
-      ]
+        { status: "Draft", date: "Hari ini, 09:00", note: "Formulir permohonan dibuat online." },
+        { status: "Diajukan", date: "Hari ini, 09:15", note: "Berkas digital berhasil diunggah ke Google Drive & database." },
+        { status: "Diverifikasi", date: "Hari ini, 10:30", note: "Status dalam verifikasi Sekretaris PAC." },
+      ],
     });
   };
 

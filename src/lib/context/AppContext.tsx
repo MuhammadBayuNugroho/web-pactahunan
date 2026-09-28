@@ -14,13 +14,18 @@ import {
   mockBeritaData,
   mockRepoData,
 } from "@/lib/api/client";
+import { ActiveContext, ActivityLog, Period, RoleId, Unit } from "@/lib/types";
+import { DEFAULT_PERIODS, DEFAULT_UNITS } from "@/lib/constants/organization";
+import { authenticateAdmin } from "@/lib/server/auth";
+import { createLogEntry, sendActivityLog } from "@/lib/server/activityLogger";
 
-export type Role = "guest" | "anggota" | "admin_komisariat" | "admin_ranting" | "admin_pac" | "super_admin";
+export type Role = "guest" | "anggota" | "admin_komisariat" | "admin_ranting" | "admin_pac" | "super_admin" | RoleId;
 
 export interface User {
   name: string;
   role: Role;
   pimpinan?: string; // e.g. "Mantingan", "SMK NU Tahunan", or "PAC"
+  activeContext?: ActiveContext;
 }
 
 export interface AppNotification {
@@ -54,10 +59,21 @@ const DEFAULT_APP_DATA: AppData = {
 
 interface AppContextType {
   user: User | null;
+  activeContext: ActiveContext | null;
+  periods: Period[];
+  activePeriod: Period;
+  units: Unit[];
+  activityLogs: ActivityLog[];
   appsScriptUrl: string;
   setAppsScriptUrl: (url: string) => void;
-  login: (pin: string, pimpinan: string, role: Role) => Promise<boolean>;
+  login: (
+    passwordOrPin: string,
+    pimpinanOrUnitId?: string,
+    roleOrRoleType?: Role,
+    periodId?: string
+  ) => Promise<boolean>;
   logout: () => void;
+  setActivePeriod: (periodId: string) => void;
   notifications: AppNotification[];
   addNotification: (title: string, message: string, type: AppNotification["type"]) => void;
   markAllNotificationsAsRead: () => void;
@@ -78,12 +94,27 @@ interface AppContextType {
   dataLoading: boolean;
   dataLoaded: boolean;
   refreshData: () => Promise<void>;
+  logActivity: (
+    action: ActivityLog["action"],
+    module: string,
+    description: string,
+    oldValue?: string,
+    newValue?: string
+  ) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [activeContext, setActiveContext] = useState<ActiveContext | null>(null);
+  const [periods, setPeriods] = useState<Period[]>(DEFAULT_PERIODS);
+  const [activePeriod, setActivePeriodState] = useState<Period>(
+    DEFAULT_PERIODS.find((p) => p.status === "ACTIVE") || DEFAULT_PERIODS[1]
+  );
+  const [units] = useState<Unit[]>(DEFAULT_UNITS);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+
   const [appsScriptUrl, setAppsScriptUrlState] = useState<string>("");
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [toast, setToast] = useState<AppContextType["toast"]>(null);
@@ -106,14 +137,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const savedUrl = localStorage.getItem("appsScriptUrl");
     if (savedUrl) setAppsScriptUrlState(savedUrl);
     else {
-      const defaultUrl = "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec";
+      const defaultUrl =
+        "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec";
       setAppsScriptUrlState(defaultUrl);
       localStorage.setItem("appsScriptUrl", defaultUrl);
     }
 
     const savedUser = localStorage.getItem("session_user");
     if (savedUser) {
-      setUser(JSON.parse(savedUser));
+      try {
+        const parsed = JSON.parse(savedUser);
+        setUser(parsed);
+        if (parsed.activeContext) {
+          setActiveContext(parsed.activeContext);
+        }
+      } catch (e) {
+        console.error("Gagal membaca session user:", e);
+      }
     }
   }, []);
 
@@ -122,7 +162,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!dataLoaded) {
       fetchGlobalData();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const fetchGlobalData = async () => {
@@ -131,7 +171,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const data = await getSpData();
       setAppData(data);
 
-      // Compute stats from fetched data
       let totalPeserta = 0;
       data.makesta.forEach((m) => {
         totalPeserta += m.peserta || 0;
@@ -143,7 +182,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         totalKomisariat: 15,
         totalMakesta: data.makesta.length || 4,
         kaderIpnu: Math.round((totalPeserta > 0 ? totalPeserta : 1250) * 0.46),
-        kaderIppnu: (totalPeserta > 0 ? totalPeserta : 1250) - Math.round((totalPeserta > 0 ? totalPeserta : 1250) * 0.46),
+        kaderIppnu:
+          (totalPeserta > 0 ? totalPeserta : 1250) - Math.round((totalPeserta > 0 ? totalPeserta : 1250) * 0.46),
       });
     } catch (err) {
       console.warn("Gagal memuat data global. Menggunakan data lokal.", err);
@@ -153,7 +193,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
-  // Public method to force refresh (e.g. after admin action)
   const refreshData = async () => {
     setDataLoaded(false);
     await fetchGlobalData();
@@ -165,46 +204,132 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     localStorage.setItem("appsScriptUrl", url);
   };
 
-  const login = async (pin: string, pimpinan: string, role: Role): Promise<boolean> => {
-    let isValid = false;
-
-    // Primary: Verify PIN via Google Apps Script endpoint
-    try {
-      const url = localStorage.getItem("appsScriptUrl") ||
-        "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec";
-      const res = await fetch(`${url}?action=verifyPin&pin=${encodeURIComponent(pin)}`, {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const data = await res.json();
-        isValid = data.valid === true;
+  const setActivePeriod = (periodId: string) => {
+    const found = periods.find((p) => p.id === periodId);
+    if (found) {
+      setActivePeriodState(found);
+      if (activeContext) {
+        const updatedCtx = { ...activeContext, periodId: found.id, periodName: found.name };
+        setActiveContext(updatedCtx);
+        if (user) {
+          const updatedUser = { ...user, activeContext: updatedCtx };
+          setUser(updatedUser);
+          localStorage.setItem("session_user", JSON.stringify(updatedUser));
+        }
       }
-    } catch {
-      // Fallback: local PIN check when API is unreachable (offline / CORS error)
-      const localPins = ["admin1234", "pac123", "ranting123"];
-      isValid = localPins.includes(pin);
+      showToast("Periode Berubah", `Periode sistem aktif diubah ke ${found.name}`, "info");
     }
+  };
 
-    if (isValid) {
+  /**
+   * Overloaded Login Method supporting both Section F (Role, Unit, Period, Password)
+   * and legacy (pin, pimpinan, role)
+   */
+  const login = async (
+    passwordOrPin: string,
+    pimpinanOrUnitId?: string,
+    roleOrRoleType?: Role,
+    periodId?: string
+  ): Promise<boolean> => {
+    // Map role type to RoleId format
+    let targetRole: RoleId = "ADMIN_RANTING";
+    const rawRole = String(roleOrRoleType || "admin_ranting").toUpperCase();
+    if (rawRole.includes("SUPER")) targetRole = "SUPER_ADMIN";
+    else if (rawRole.includes("PAC")) targetRole = "ADMIN_PAC";
+    else if (rawRole.includes("KOMISARIAT")) targetRole = "ADMIN_KOMISARIAT";
+
+    const targetUnitId = pimpinanOrUnitId || "Mantingan";
+    const targetPeriodId = periodId || activePeriod.id;
+
+    // Call server-side authentication verifier
+    const authResult = await authenticateAdmin({
+      role: targetRole,
+      unitId: targetUnitId,
+      periodId: targetPeriodId,
+      password: passwordOrPin,
+    });
+
+    if (authResult.success && authResult.activeContext) {
+      const ctx = authResult.activeContext;
       const newUser: User = {
-        name: role === "super_admin" || role === "admin_pac" ? "Pimpinan Harian PAC" : `Admin PR/PK ${pimpinan}`,
-        role: role,
-        pimpinan: pimpinan,
+        name: ctx.userName,
+        role: targetRole.toLowerCase() as Role,
+        pimpinan: ctx.unitName,
+        activeContext: ctx,
       };
+
       setUser(newUser);
+      setActiveContext(ctx);
       localStorage.setItem("session_user", JSON.stringify(newUser));
-      showToast("Login Berhasil", `Selamat datang di dashboard, ${newUser.name}`, "success");
+
+      // Record Activity Log for LOGIN
+      const logEntry = createLogEntry({
+        userId: ctx.userId,
+        roleId: ctx.role,
+        unitId: ctx.unitId,
+        periodId: ctx.periodId,
+        action: "LOGIN",
+        module: "AUTH",
+        description: `Pengguna ${ctx.userName} (${ctx.role}) berhasil masuk sistem. Periode Context: ${ctx.periodName}`,
+      });
+      setActivityLogs((prev) => [logEntry, ...prev]);
+      sendActivityLog(logEntry, appsScriptUrl);
+
+      showToast(
+        "Login Berhasil",
+        `Selamat datang ${ctx.userName}. Context: ${ctx.unitName} (${ctx.periodName})`,
+        "success"
+      );
       return true;
     }
 
-    showToast("Login Gagal", "PIN yang Anda masukkan salah.", "error");
+    showToast("Login Gagal", authResult.message || "Autentikasi gagal.", "error");
     return false;
   };
 
   const logout = () => {
+    if (activeContext) {
+      const logEntry = createLogEntry({
+        userId: activeContext.userId,
+        roleId: activeContext.role,
+        unitId: activeContext.unitId,
+        periodId: activeContext.periodId,
+        action: "LOGOUT",
+        module: "AUTH",
+        description: `Pengguna ${activeContext.userName} keluar dari sistem.`,
+      });
+      setActivityLogs((prev) => [logEntry, ...prev]);
+      sendActivityLog(logEntry, appsScriptUrl);
+    }
+
     setUser(null);
+    setActiveContext(null);
     localStorage.removeItem("session_user");
     showToast("Keluar Akun", "Anda telah keluar dari panel administrator.", "info");
+  };
+
+  const logActivity = async (
+    action: ActivityLog["action"],
+    module: string,
+    description: string,
+    oldValue?: string,
+    newValue?: string
+  ) => {
+    const ctx = activeContext;
+    const logEntry = createLogEntry({
+      userId: ctx ? ctx.userId : "guest_user",
+      roleId: ctx ? ctx.role : "ADMIN_RANTING",
+      unitId: ctx ? ctx.unitId : "pac_tahunan",
+      periodId: ctx ? ctx.periodId : activePeriod.id,
+      action,
+      module,
+      description,
+      oldValue,
+      newValue,
+    });
+
+    setActivityLogs((prev) => [logEntry, ...prev]);
+    await sendActivityLog(logEntry, appsScriptUrl);
   };
 
   const addNotification = (title: string, message: string, type: AppNotification["type"]) => {
@@ -238,10 +363,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         user,
+        activeContext,
+        periods,
+        activePeriod,
+        units,
+        activityLogs,
         appsScriptUrl,
         setAppsScriptUrl,
         login,
         logout,
+        setActivePeriod,
         notifications,
         addNotification,
         markAllNotificationsAsRead,
@@ -254,19 +385,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         dataLoading,
         dataLoaded,
         refreshData,
+        logActivity,
       }}
     >
       {children}
       {toast && toast.show && (
         <div className="fixed bottom-5 right-5 z-50 transform transition-all duration-300 ease-in-out bg-white text-slate-900 px-5 py-4 rounded-2xl shadow-xl border border-violet-100 flex items-center gap-3 max-w-sm">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-            toast.type === "success" ? "bg-emerald-50 text-emerald-600" :
-            toast.type === "error" ? "bg-red-50 text-red-650" : "bg-blue-50 text-blue-600"
-          }`}>
-            <i className={`fas ${
-              toast.type === "success" ? "fa-check-circle" :
-              toast.type === "error" ? "fa-exclamation-circle" : "fa-info-circle"
-            } text-lg`}></i>
+          <div
+            className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
+              toast.type === "success"
+                ? "bg-emerald-50 text-emerald-600"
+                : toast.type === "error"
+                ? "bg-red-50 text-red-650"
+                : "bg-blue-50 text-blue-600"
+            }`}
+          >
+            <i
+              className={`fas ${
+                toast.type === "success"
+                  ? "fa-check-circle"
+                  : toast.type === "error"
+                  ? "fa-exclamation-circle"
+                  : "fa-info-circle"
+              } text-lg`}
+            ></i>
           </div>
           <div>
             <h5 className="font-extrabold text-xs uppercase tracking-wider text-slate-800">{toast.title}</h5>
