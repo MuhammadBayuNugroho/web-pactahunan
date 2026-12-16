@@ -1,49 +1,57 @@
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { Instagram, ExternalLink, Mail } from "lucide-react";
 
 const Footer: React.FC = () => {
   return (
-    <footer className="bg-white border-t border-slate-100 py-12 text-xs text-slate-500 text-center space-y-4">
-      <div className="max-w-7xl mx-auto px-4 space-y-4">
-        <div className="flex items-center justify-center gap-3">
+    <footer className="bg-white border-t border-slate-200/80 py-10 text-xs text-slate-500">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="flex items-center gap-3">
           <Image
             src="/assets/images/logo-bersama.png"
             alt="PAC IPNU IPPNU Tahunan"
-            width={40}
-            height={40}
+            width={34}
+            height={34}
             className="object-contain"
           />
-          <p className="font-extrabold text-slate-900 text-sm uppercase tracking-widest">
-            PAC IPNU IPPNU TAHUNAN
-          </p>
+          <div>
+            <p className="font-semibold text-slate-900 text-sm">
+              PAC IPNU IPPNU Kecamatan Tahunan
+            </p>
+            <p className="text-xs text-slate-500">
+              Portal Data &amp; Administrasi Terpadu • Jepara, Jawa Tengah
+            </p>
+          </div>
         </div>
-        <p className="text-xs max-w-xl mx-auto leading-relaxed text-slate-400 font-medium">
-          Portal satu pintu untuk optimalisasi monitoring legalitas kepengurusan pimpinan ranting desa dan
-          pimpinan komisariat sekolah di Kecamatan Tahunan, Jepara, Jawa Tengah.
-        </p>
-        <div className="flex items-center justify-center gap-4 text-xs font-bold">
+
+        <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-slate-600">
+          <Link href="/kontak" className="hover:text-brand-purple transition flex items-center gap-1.5">
+            <Mail className="w-3.5 h-3.5" />
+            <span>Kontak &amp; Sekretariat</span>
+          </Link>
           <a
             href="https://www.instagram.com/pac_ipnuippnutahunan/"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-brand-purple transition flex items-center gap-1.5"
           >
-            <i className="fab fa-instagram text-pink-600 text-sm"></i>
-            Instagram
+            <Instagram className="w-3.5 h-3.5" />
+            <span>Instagram</span>
           </a>
-          <span className="text-slate-200">|</span>
           <a
             href="https://linktr.ee/pacipnuippnutahunan"
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-brand-purple transition flex items-center gap-1.5"
           >
-            <i className="fas fa-link text-slate-400"></i>
-            Linktree PAC
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>Linktree PAC</span>
           </a>
         </div>
-        <p className="text-[9px] text-slate-450 pt-4 font-mono">
-          © {new Date().getFullYear()} PAC IPNU IPPNU Kecamatan Tahunan. Hak Cipta Dilindungi Undang-Undang.
+
+        <p className="text-xs text-slate-400">
+          © {new Date().getFullYear()} PAC IPNU IPPNU Tahunan
         </p>
       </div>
     </footer>

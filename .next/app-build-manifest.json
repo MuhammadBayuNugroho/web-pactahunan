@@ -7,17 +7,6 @@
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/app/_not-found/page-f1745f9a403a817a.js"
     ],
-    "/layout": [
-      "static/chunks/webpack-525e8c92d913e10e.js",
-      "static/chunks/4bd1b696-409494caf8c83275.js",
-      "static/chunks/255-fd23c1ca0966ed5f.js",
-      "static/chunks/main-app-96f54452a128664d.js",
-      "static/css/2d2a25de8fb1e25a.css",
-      "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/366-e9b023b0f6847399.js",
-      "static/chunks/app/layout-413d7e85bd9d6f21.js"
-    ],
     "/api/auth/login/route": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
@@ -39,12 +28,31 @@
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/app/api/auth/session/route-3040ab440a0f195e.js"
     ],
+    "/layout": [
+      "static/chunks/webpack-525e8c92d913e10e.js",
+      "static/chunks/4bd1b696-409494caf8c83275.js",
+      "static/chunks/255-fd23c1ca0966ed5f.js",
+      "static/chunks/main-app-96f54452a128664d.js",
+      "static/css/e71fbcc3e199bd78.css",
+      "static/chunks/619-f072ac750404f9da.js",
+      "static/chunks/239-c511f7dcec0016bd.js",
+      "static/chunks/366-e9b023b0f6847399.js",
+      "static/chunks/app/layout-061e90b22be3b6dc.js"
+    ],
     "/api/gas/route": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/app/api/gas/route-3040ab440a0f195e.js"
+    ],
+    "/administrasi/page": [
+      "static/chunks/webpack-525e8c92d913e10e.js",
+      "static/chunks/4bd1b696-409494caf8c83275.js",
+      "static/chunks/255-fd23c1ca0966ed5f.js",
+      "static/chunks/main-app-96f54452a128664d.js",
+      "static/chunks/366-e9b023b0f6847399.js",
+      "static/chunks/app/administrasi/page-0af2752c79276f63.js"
     ],
     "/admin/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -56,14 +64,6 @@
       "static/chunks/366-e9b023b0f6847399.js",
       "static/chunks/app/admin/page-f9b58da155b4809c.js"
     ],
-    "/administrasi/page": [
-      "static/chunks/webpack-525e8c92d913e10e.js",
-      "static/chunks/4bd1b696-409494caf8c83275.js",
-      "static/chunks/255-fd23c1ca0966ed5f.js",
-      "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/366-e9b023b0f6847399.js",
-      "static/chunks/app/administrasi/page-0af2752c79276f63.js"
-    ],
     "/berita/[id]/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
@@ -72,17 +72,7 @@
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/239-c511f7dcec0016bd.js",
       "static/chunks/366-e9b023b0f6847399.js",
-      "static/chunks/app/berita/[id]/page-a52739e8c30852e8.js"
-    ],
-    "/berita/page": [
-      "static/chunks/webpack-525e8c92d913e10e.js",
-      "static/chunks/4bd1b696-409494caf8c83275.js",
-      "static/chunks/255-fd23c1ca0966ed5f.js",
-      "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/366-e9b023b0f6847399.js",
-      "static/chunks/app/berita/page-69d95b00ee2fc83b.js"
+      "static/chunks/app/berita/[id]/page-b5c4f09e689c0c2a.js"
     ],
     "/dashboard/pac/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -93,6 +83,16 @@
       "static/chunks/239-c511f7dcec0016bd.js",
       "static/chunks/366-e9b023b0f6847399.js",
       "static/chunks/app/dashboard/pac/page-e4b5cd775001f95b.js"
+    ],
+    "/berita/page": [
+      "static/chunks/webpack-525e8c92d913e10e.js",
+      "static/chunks/4bd1b696-409494caf8c83275.js",
+      "static/chunks/255-fd23c1ca0966ed5f.js",
+      "static/chunks/main-app-96f54452a128664d.js",
+      "static/chunks/619-f072ac750404f9da.js",
+      "static/chunks/239-c511f7dcec0016bd.js",
+      "static/chunks/366-e9b023b0f6847399.js",
+      "static/chunks/app/berita/page-106914b48f5e4ae1.js"
     ],
     "/dashboard/ranting/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -112,15 +112,6 @@
       "static/chunks/366-e9b023b0f6847399.js",
       "static/chunks/app/kaderisasi/page-038ce0b91bb6b9c1.js"
     ],
-    "/kalender/page": [
-      "static/chunks/webpack-525e8c92d913e10e.js",
-      "static/chunks/4bd1b696-409494caf8c83275.js",
-      "static/chunks/255-fd23c1ca0966ed5f.js",
-      "static/chunks/main-app-96f54452a128664d.js",
-      "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/366-e9b023b0f6847399.js",
-      "static/chunks/app/kalender/page-3dd7495a066cfad1.js"
-    ],
     "/kegiatan/[slug]/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
       "static/chunks/4bd1b696-409494caf8c83275.js",
@@ -129,6 +120,15 @@
       "static/chunks/619-f072ac750404f9da.js",
       "static/chunks/366-e9b023b0f6847399.js",
       "static/chunks/app/kegiatan/[slug]/page-e0364c0a77c10747.js"
+    ],
+    "/kalender/page": [
+      "static/chunks/webpack-525e8c92d913e10e.js",
+      "static/chunks/4bd1b696-409494caf8c83275.js",
+      "static/chunks/255-fd23c1ca0966ed5f.js",
+      "static/chunks/main-app-96f54452a128664d.js",
+      "static/chunks/619-f072ac750404f9da.js",
+      "static/chunks/366-e9b023b0f6847399.js",
+      "static/chunks/app/kalender/page-3dd7495a066cfad1.js"
     ],
     "/kontak/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",
@@ -144,10 +144,9 @@
       "static/chunks/255-fd23c1ca0966ed5f.js",
       "static/chunks/main-app-96f54452a128664d.js",
       "static/chunks/619-f072ac750404f9da.js",
-      "static/chunks/239-c511f7dcec0016bd.js",
-      "static/chunks/539-dac12b7bb00225e2.js",
+      "static/chunks/491-b899e4c7d0785a4e.js",
       "static/chunks/366-e9b023b0f6847399.js",
-      "static/chunks/app/page-c9ea372ad08ed5d1.js"
+      "static/chunks/app/page-110ee2c3a9894360.js"
     ],
     "/repository/page": [
       "static/chunks/webpack-525e8c92d913e10e.js",

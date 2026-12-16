@@ -4,6 +4,18 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Calendar,
+  User,
+  Eye,
+  ThumbsUp,
+  Camera,
+  Tag,
+  MessageSquare,
+  Send,
+  Loader2,
+} from "lucide-react";
 import { useApp } from "@/lib/context/AppContext";
 import {
   BeritaItem,
@@ -84,8 +96,17 @@ export default function BeritaDetailClient({ newsId }: BeritaDetailClientProps) 
 
   if (dataLoading) {
     return (
-      <div className="py-12 text-center text-xs text-slate-400 font-medium">
-        <i className="fas fa-spinner fa-spin mr-2"></i> Membuka artikel...
+      <div className="py-8 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 animate-pulse">
+        <div className="h-9 w-36 bg-slate-200 rounded-lg"></div>
+        <div className="bg-white border border-slate-200/80 rounded-xl p-6 sm:p-8 space-y-5">
+          <div className="h-4 w-32 bg-slate-100 rounded"></div>
+          <div className="h-8 w-3/4 bg-slate-200 rounded"></div>
+          <div className="w-full h-72 bg-slate-100 rounded-lg"></div>
+          <div className="space-y-2">
+            <div className="h-3.5 w-full bg-slate-100 rounded"></div>
+            <div className="h-3.5 w-5/6 bg-slate-100 rounded"></div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -93,25 +114,25 @@ export default function BeritaDetailClient({ newsId }: BeritaDetailClientProps) 
   if (!news) return null;
 
   return (
-    <div className="py-8 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-      {/* Back Button */}
+    <div className="py-6 sm:py-8 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
       <Link
         href="/berita"
-        className="inline-flex items-center gap-2 text-xs font-bold text-brand-purple hover:text-brand-purpleDark transition bg-violet-50 hover:bg-violet-100/80 px-4 py-2.5 rounded-xl border border-violet-100"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition bg-white hover:bg-slate-50 px-3.5 py-2 rounded-lg border border-slate-200"
       >
-        <i className="fas fa-arrow-left"></i> Kembali ke Berita
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span>Kembali ke Berita</span>
       </Link>
 
       {/* Article Container */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
+      <article className="bg-white border border-slate-200/80 rounded-xl p-6 sm:p-8 space-y-6">
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-lg bg-brand-purple/10 text-brand-purple text-[10px] font-extrabold uppercase tracking-widest">
+          <div className="flex items-center gap-2.5 text-xs">
+            <span className="px-2.5 py-0.5 rounded-md bg-violet-50 text-brand-purple font-semibold capitalize">
               {news.category}
             </span>
-            <span className="text-slate-350 text-xs">|</span>
-            <span className="text-slate-400 text-xs font-semibold flex items-center gap-1">
-              <i className="far fa-calendar-alt"></i>{" "}
+            <span className="text-slate-300">•</span>
+            <span className="text-slate-500 font-medium inline-flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-400" />
               {new Date(news.timestamp).toLocaleDateString("id-ID", {
                 day: "numeric",
                 month: "long",
@@ -119,53 +140,52 @@ export default function BeritaDetailClient({ newsId }: BeritaDetailClientProps) 
               })}
             </span>
           </div>
-          <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+          <h1 className="text-xl sm:text-3xl font-bold text-slate-900 leading-tight tracking-tight">
             {news.title}
           </h1>
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-slate-500 text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-slate-700 font-bold">
-              <i className="far fa-user text-brand-purple"></i> {news.author || "Redaksi PAC IPNU IPPNU Tahunan"}
+          <div className="flex flex-wrap items-center gap-4 pt-1 text-slate-500 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 text-slate-700 font-semibold">
+              <User className="w-3.5 h-3.5 text-brand-purple" />
+              {news.author || "Redaksi PAC IPNU IPPNU Tahunan"}
             </span>
-            <span className="text-slate-300">|</span>
-            <span className="flex items-center gap-1.5">
-              <i className="far fa-eye text-slate-400"></i> {news.views} Kali Dilihat
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Eye className="w-3.5 h-3.5 text-slate-400" /> {news.views} Kali Dilihat
             </span>
-            <span className="text-slate-300">|</span>
-            <span className="flex items-center gap-1.5">
-              <i className="far fa-thumbs-up text-slate-400"></i> {news.likes} Menyukai
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <ThumbsUp className="w-3.5 h-3.5 text-slate-400" /> {news.likes} Menyukai
             </span>
           </div>
         </div>
 
         {/* Cover Image & Caption */}
         <div>
-          <div className="w-full h-[240px] sm:h-[400px] bg-slate-50 rounded-2xl overflow-hidden border border-slate-100/50 relative">
+          <div className="w-full h-[240px] sm:h-[400px] bg-slate-100 rounded-lg overflow-hidden border border-slate-200/70 relative">
             <Image src={news.coverImage} alt={news.title} fill className="object-cover" />
           </div>
           {news.caption && (
-            <p className="text-[11px] text-slate-400 italic text-center mt-2.5 font-medium">
-              <i className="fas fa-camera mr-1 text-slate-400"></i> {news.caption}
+            <p className="text-xs text-slate-400 italic text-center mt-2 inline-flex items-center justify-center gap-1.5 w-full">
+              <Camera className="w-3.5 h-3.5" /> {news.caption}
             </p>
           )}
         </div>
 
         {/* Lead / Excerpt Highlight */}
         {news.excerpt && (
-          <div className="p-4 sm:p-5 rounded-2xl bg-violet-50/50 border-l-4 border-brand-purple text-slate-700 text-sm sm:text-base font-semibold italic leading-relaxed">
+          <div className="p-4 rounded-lg bg-slate-50 border-l-2 border-brand-purple text-slate-700 text-sm sm:text-base font-medium leading-relaxed">
             &ldquo;{news.excerpt}&rdquo;
           </div>
         )}
 
         {/* Content */}
-        <div className="text-slate-700 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line font-normal">
+        <div className="text-slate-700 text-sm sm:text-base leading-relaxed space-y-4 whitespace-pre-line">
           {news.content}
         </div>
 
         {/* Tags */}
         {news.tags && (
-          <div className="pt-2 flex flex-wrap items-center gap-2 border-t border-slate-50">
-            <span className="text-xs font-bold text-slate-400 mr-1 flex items-center gap-1">
-              <i className="fas fa-tags text-[10px]"></i> Tag Terkait:
+          <div className="pt-4 flex flex-wrap items-center gap-2 border-t border-slate-100">
+            <span className="text-xs font-medium text-slate-400 mr-1 inline-flex items-center gap-1">
+              <Tag className="w-3.5 h-3.5" /> Tag:
             </span>
             {news.tags.split(",").map((t, idx) => {
               const trimmed = t.trim();
@@ -173,7 +193,7 @@ export default function BeritaDetailClient({ newsId }: BeritaDetailClientProps) 
               return (
                 <span
                   key={idx}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold"
+                  className="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-medium"
                 >
                   #{trimmed}
                 </span>
@@ -183,38 +203,40 @@ export default function BeritaDetailClient({ newsId }: BeritaDetailClientProps) 
         )}
 
         {/* Like Action */}
-        <div className="pt-6 border-t border-slate-100 flex justify-center">
+        <div className="pt-5 border-t border-slate-100 flex justify-center">
           <button
             onClick={handleLike}
             disabled={hasLiked}
-            className={`flex items-center gap-2 px-6 py-3.5 rounded-2xl border text-xs font-extrabold transition duration-350 transform hover:scale-[1.02] shadow-sm ${
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border text-xs font-semibold transition ${
               hasLiked
-                ? "bg-emerald-50 text-emerald-600 border-emerald-250 cursor-default"
-                : "bg-violet-50 text-brand-purple border-brand-purple/20 hover:bg-brand-purple hover:text-white"
+                ? "bg-emerald-50 text-emerald-700 border-emerald-200 cursor-default"
+                : "bg-white text-slate-700 border-slate-200 hover:border-brand-purple hover:text-brand-purple"
             }`}
           >
-            <i className="fas fa-thumbs-up"></i>
-            {hasLiked ? "Berita Telah Disukai" : "Sukai Berita Ini"}
+            <ThumbsUp className="w-3.5 h-3.5" />
+            <span>{hasLiked ? "Berita Telah Disukai" : "Sukai Berita Ini"}</span>
           </button>
         </div>
-      </div>
+      </article>
 
       {/* Comments Section */}
-      <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-        <h3 className="font-extrabold text-sm uppercase tracking-wider text-slate-400 flex items-center gap-2 border-b border-slate-50 pb-3">
-          <i className="far fa-comments text-brand-purple text-base"></i> Komentar ({comments.length})
+      <section className="bg-white border border-slate-200/80 rounded-xl p-6 sm:p-8 space-y-6">
+        <h3 className="font-semibold text-sm text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-3">
+          <MessageSquare className="w-4 h-4 text-brand-purple" />
+          <span>Komentar ({comments.length})</span>
         </h3>
 
-        {/* List of Comments */}
-        <div className="space-y-4 divide-y divide-slate-50">
+        <div className="space-y-4 divide-y divide-slate-100">
           {comments.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4 font-medium text-center">Belum ada komentar. Jadilah yang pertama!</p>
+            <p className="text-xs text-slate-400 py-4 text-center">
+              Belum ada komentar. Jadilah yang pertama!
+            </p>
           ) : (
             comments.map((comment, index) => (
               <div key={index} className={`pt-4 ${index === 0 ? "pt-0" : ""}`}>
                 <div className="flex justify-between items-start">
-                  <span className="font-extrabold text-xs text-slate-800">{comment.name}</span>
-                  <span className="text-[9px] text-slate-400 font-medium">
+                  <span className="font-semibold text-xs text-slate-900">{comment.name}</span>
+                  <span className="text-[11px] text-slate-400">
                     {new Date(comment.timestamp).toLocaleDateString("id-ID", {
                       day: "numeric",
                       month: "short",
@@ -223,56 +245,57 @@ export default function BeritaDetailClient({ newsId }: BeritaDetailClientProps) 
                     })}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-1 leading-relaxed font-semibold">{comment.comment}</p>
+                <p className="text-xs text-slate-600 mt-1 leading-relaxed">{comment.comment}</p>
               </div>
             ))
           )}
         </div>
 
-        {/* Comment Form */}
-        <form onSubmit={handleCommentSubmit} className="pt-6 border-t border-slate-100 space-y-4">
-          <h4 className="font-extrabold text-xs text-slate-900 uppercase tracking-wide">Tulis Komentar Anda</h4>
-          <div className="grid grid-cols-1 gap-4">
+        <form onSubmit={handleCommentSubmit} className="pt-5 border-t border-slate-100 space-y-4">
+          <h4 className="font-semibold text-xs text-slate-900">Tulis Komentar Anda</h4>
+          <div className="grid grid-cols-1 gap-3">
             <div className="space-y-1">
-              <label className="block text-[9px] font-extrabold text-slate-400 uppercase">Nama Anda</label>
+              <label className="block text-xs font-medium text-slate-600">Nama Anda</label>
               <input
                 type="text"
                 required
                 value={commentName}
                 onChange={(e) => setCommentName(e.target.value)}
                 placeholder="Masukkan nama lengkap..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-brand-purple focus:bg-white transition"
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-[9px] font-extrabold text-slate-400 uppercase">Isi Komentar</label>
+              <label className="block text-xs font-medium text-slate-600">Isi Komentar</label>
               <textarea
                 required
                 rows={3}
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
                 placeholder="Tulis komentar atau apresiasi Anda di sini..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2 text-xs text-slate-900 focus:outline-none focus:border-brand-purple focus:bg-white transition"
               />
             </div>
           </div>
           <button
             type="submit"
             disabled={submittingComment}
-            className="px-6 py-2.5 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-extrabold text-xs uppercase tracking-widest transition duration-300 shadow-sm flex items-center gap-2"
+            className="px-4 py-2 rounded-lg bg-brand-purple hover:bg-brand-purpleDark text-white font-semibold text-xs transition inline-flex items-center gap-2 disabled:opacity-60"
           >
             {submittingComment ? (
               <>
-                <i className="fas fa-spinner fa-spin"></i> Mengirim...
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <span>Mengirim...</span>
               </>
             ) : (
               <>
-                <i className="fas fa-paper-plane"></i> Kirim Komentar
+                <Send className="w-3.5 h-3.5" />
+                <span>Kirim Komentar</span>
               </>
             )}
           </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

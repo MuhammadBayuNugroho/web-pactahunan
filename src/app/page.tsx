@@ -2,38 +2,102 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { motion } from "framer-motion";
+import {
+  ShieldCheck,
+  BarChart3,
+  CalendarClock,
+  Search,
+  Users,
+  Building2,
+  GraduationCap,
+  CheckCircle2,
+  Send,
+  Calendar,
+  MapPin,
+  ArrowRight,
+  FileUp,
+  CalendarPlus,
+  CheckCircle,
+} from "lucide-react";
 import { useApp } from "@/lib/context/AppContext";
 import { analyzeSpLegality } from "@/lib/api/client";
 import {
   MemberGrowthChart,
   SpStatusChart,
-  ActivityChart
+  ActivityChart,
 } from "@/components/DashboardCharts";
 
 export default function Home() {
-  const { stats, setStats, appData, dataLoading } = useApp();
+  const { stats, setStats, appData, dataLoading, activePeriod } = useApp();
   const [activeTab, setActiveTab] = useState<"legalitas" | "analisis" | "agenda">("legalitas");
   const [selectedBanom, setSelectedBanom] = useState<"ipnu" | "ippnu">("ipnu");
   const [spSearchQuery, setSpSearchQuery] = useState("");
 
-  // Timeline items
   const timelineItems = [
-    { time: "Hari ini", text: "PR Semat mengunggah berkas kegiatan MAKESTA", icon: "fa-file-upload", color: "text-emerald-600 bg-emerald-50" },
-    { time: "Kemarin", text: "PAC IPNU IPPNU Tahunan merilis jadwal LAKMUD I", icon: "fa-calendar-plus", color: "text-violet-600 bg-violet-50" },
-    { time: "3 hari lalu", text: "PK SMK NU Tahunan rampung menyelenggarakan MAKESTA", icon: "fa-graduation-cap", color: "text-blue-600 bg-blue-50" },
-    { time: "1 minggu lalu", text: "Rekomendasi SP Kepengurusan PR Mantingan diterbitkan", icon: "fa-check-circle", color: "text-emerald-600 bg-emerald-50" }
+    {
+      time: "Hari ini",
+      text: "PR Semat mengunggah berkas kegiatan MAKESTA",
+      icon: FileUp,
+      color: "text-emerald-600 bg-emerald-50",
+    },
+    {
+      time: "Kemarin",
+      text: "PAC IPNU IPPNU Tahunan merilis jadwal LAKMUD I",
+      icon: CalendarPlus,
+      color: "text-brand-purple bg-violet-50",
+    },
+    {
+      time: "3 hari lalu",
+      text: "PK SMK NU Tahunan rampung menyelenggarakan MAKESTA",
+      icon: GraduationCap,
+      color: "text-slate-700 bg-slate-100",
+    },
+    {
+      time: "1 minggu lalu",
+      text: "Rekomendasi SP Kepengurusan PR Mantingan diterbitkan",
+      icon: CheckCircle,
+      color: "text-emerald-600 bg-emerald-50",
+    },
   ];
 
-  // Static PAC Agendas
-  const upcomingAgendas = [
-    { title: "Rapat Koordinasi PAC & Ranting", date: "05 Agustus 2026", time: "19:30 WIB", location: "Gedung MWC NU Tahunan", pic: "Rekan Wafa", type: "PAC" },
-    { title: "LAKMUD I (Latihan Kader Muda)", date: "14-16 Agustus 2026", time: "08:00 WIB", location: "Madrasah Hasyim Asy'ari", pic: "Rekanita Sofia", type: "PAC" },
-    { title: "LAKMAD PAC IPNU IPPNU Tahunan", date: "20 November 2026", time: "08:00 WIB", location: "Madrasah Hasyim Asy'ari", pic: "Dept. Kaderisasi", type: "PAC" }
+  const fallbackAgendas = [
+    {
+      title: "Rapat Koordinasi PAC & Ranting",
+      date: "05 Agustus 2026",
+      time: "19:30 WIB",
+      location: "Gedung MWC NU Tahunan",
+      pic: "Rekan Wafa",
+    },
+    {
+      title: "LAKMUD I (Latihan Kader Muda)",
+      date: "14-16 Agustus 2026",
+      time: "08:00 WIB",
+      location: "Madrasah Hasyim Asy'ari",
+      pic: "Rekanita Sofia",
+    },
+    {
+      title: "LAKMAD PAC IPNU IPPNU Tahunan",
+      date: "20 November 2026",
+      time: "08:00 WIB",
+      location: "Madrasah Hasyim Asy'ari",
+      pic: "Dept. Kaderisasi",
+    },
   ];
 
-  // Compute stats whenever appData changes
+  const upcomingAgendas = useMemo(() => {
+    const live = (appData.agenda || [])
+      .filter((a) => a.status !== "Selesai")
+      .slice(0, 3)
+      .map((a) => ({
+        title: a.title,
+        date: a.date,
+        time: a.time,
+        location: a.location,
+        pic: a.pic,
+      }));
+    return live.length > 0 ? live : fallbackAgendas;
+  }, [appData.agenda]);
+
   useEffect(() => {
     if (!dataLoading && appData.makesta.length > 0) {
       let totalPeserta = 0;
@@ -46,7 +110,9 @@ export default function Home() {
         totalKomisariat: 15,
         totalMakesta: appData.makesta.length || 4,
         kaderIpnu: Math.round((totalPeserta > 0 ? totalPeserta : 1250) * 0.46),
-        kaderIppnu: (totalPeserta > 0 ? totalPeserta : 1250) - Math.round((totalPeserta > 0 ? totalPeserta : 1250) * 0.46),
+        kaderIppnu:
+          (totalPeserta > 0 ? totalPeserta : 1250) -
+          Math.round((totalPeserta > 0 ? totalPeserta : 1250) * 0.46),
       });
     }
   }, [appData, dataLoading, setStats]);
@@ -56,14 +122,14 @@ export default function Home() {
   const filteredSpList = useMemo(() => {
     return activeSpList
       .map((item) => ({ ...item, analysis: analyzeSpLegality(item.expiryDate) }))
-      .filter((item) =>
-        item.name.toLowerCase().includes(spSearchQuery.toLowerCase()) ||
-        item.spNumber.toLowerCase().includes(spSearchQuery.toLowerCase())
+      .filter(
+        (item) =>
+          item.name.toLowerCase().includes(spSearchQuery.toLowerCase()) ||
+          item.spNumber.toLowerCase().includes(spSearchQuery.toLowerCase())
       )
       .sort((a, b) => a.analysis.diffInDays - b.analysis.diffInDays);
   }, [activeSpList, spSearchQuery]);
 
-  // Overall legality health percentage
   const legalityRate = useMemo(() => {
     if (!activeSpList || activeSpList.length === 0) return 85;
     const activeSafe = activeSpList.filter(
@@ -73,252 +139,229 @@ export default function Home() {
   }, [activeSpList]);
 
   return (
-    <div className="py-6 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      
-      {/* ─── Compact Executive Hero ────────────────────────────────────────────── */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="bg-gradient-to-br from-slate-900 via-indigo-950 to-violet-950 text-white rounded-3xl p-6 sm:p-10 relative overflow-hidden shadow-xl shadow-slate-950/10 border border-slate-800"
-      >
-        <div className="absolute right-0 bottom-0 w-80 h-80 opacity-5 pointer-events-none transform translate-x-12 translate-y-12">
-          <Image
-            src="/assets/images/logo-bersama.png"
-            alt="Watermark"
-            width={320}
-            height={320}
-            className="w-full h-full object-contain"
-          />
-        </div>
-
-        <div className="relative z-10 space-y-4 max-w-3xl">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-extrabold uppercase tracking-widest text-violet-200">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              Portal Resmi Satu Pintu
+    <div className="py-6 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+      {/* ─── Compact Workspace Header ──────────────────────────────────────────── */}
+      <header className="bg-white border border-slate-200/80 rounded-xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 font-medium">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Portal Satu Pintu
             </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200">
-              <i className="fas fa-calendar-check text-xs text-violet-300"></i> Masa Khidmat: 2025 – 2027
-            </span>
+            <span>•</span>
+            <span>Masa Khidmat {activePeriod?.name || "2025–2027"}</span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-tight">
-            Pusat Data & Layanan Administrasi Terpadu <br className="hidden sm:inline" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-300 via-white to-purple-200">
-              PAC IPNU IPPNU Kecamatan Tahunan
-            </span>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            Pusat Data &amp; Administrasi PAC IPNU IPPNU Tahunan
           </h1>
-
-          <p className="text-slate-300 text-xs sm:text-sm leading-relaxed max-w-2xl font-normal">
-            Sistem pemantauan legalitas pimpinan ranting dan komisariat, rekapitulasi agenda kaderisasi se-Kecamatan, serta akses repositori dokumen resmi.
+          <p className="text-sm text-slate-500 max-w-2xl">
+            Pantau legalitas Surat Pengesahan (SP), rekap kaderisasi MAKESTA, serta ajukan layanan surat secara terpadu.
           </p>
-
-          {/* Quick Action Buttons */}
-          <div className="pt-2 flex flex-wrap gap-2.5 items-center">
-            <button
-              onClick={() => setActiveTab("legalitas")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white text-xs font-black shadow-sm transition"
-            >
-              <i className="fas fa-shield-alt text-xs"></i> Cek Status SP
-            </button>
-            <Link
-              href="/kalender"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-white/15 transition"
-            >
-              <i className="fas fa-calendar-alt text-xs text-purple-300"></i> Kalender Agenda
-            </Link>
-            <Link
-              href="/administrasi"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold border border-white/15 transition"
-            >
-              <i className="fas fa-paper-plane text-xs text-emerald-300"></i> Layanan Surat & SP
-            </Link>
-          </div>
         </div>
-      </motion.div>
 
-      {/* ─── Metric Ribbon (4 Key KPIs) ────────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-        {/* Metric 1 */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-sm hover:border-slate-200 transition">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Kader Aktif</span>
-            <div className="w-8 h-8 rounded-xl bg-violet-50 text-brand-purple flex items-center justify-center text-xs">
-              <i className="fas fa-users"></i>
+        <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+          <Link
+            href="/kalender"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 transition"
+          >
+            <Calendar className="w-3.5 h-3.5 text-slate-500" />
+            <span>Kalender Agenda</span>
+          </Link>
+          <Link
+            href="/administrasi"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-purple hover:bg-brand-purpleDark text-white text-xs font-semibold transition"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>Ajukan Surat / SP</span>
+          </Link>
+        </div>
+      </header>
+
+      {/* ─── 4 Key Metrics ─────────────────────────────────────────────────────── */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 sm:p-5 bg-white rounded-xl border border-slate-200/80">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-slate-500">Total Kader Aktif</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+              <Users className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">
             {stats.totalKader.toLocaleString("id-ID")}
           </p>
-          <p className="text-[10px] text-slate-400 mt-1 font-semibold">
-            {stats.kaderIpnu} IPNU &bull; {stats.kaderIppnu} IPPNU
+          <p className="text-xs text-slate-500 mt-1">
+            {stats.kaderIpnu} IPNU • {stats.kaderIppnu} IPPNU
           </p>
         </div>
 
-        {/* Metric 2 */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-sm hover:border-slate-200 transition">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Ranting & PK</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs">
-              <i className="fas fa-sitemap"></i>
+        <div className="p-4 sm:p-5 bg-white rounded-xl border border-slate-200/80">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-slate-500">Unit Pimpinan</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+              <Building2 className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            32 <span className="text-xs font-bold text-slate-400">Unit</span>
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">
+            32 <span className="text-sm font-medium text-slate-400">Unit</span>
           </p>
-          <p className="text-[10px] text-slate-400 mt-1 font-semibold">
-            17 Ranting &bull; 15 Komisariat
-          </p>
+          <p className="text-xs text-slate-500 mt-1">17 Ranting • 15 Komisariat</p>
         </div>
 
-        {/* Metric 3 */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-sm hover:border-slate-200 transition">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">MAKESTA Terlaksana</span>
-            <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs">
-              <i className="fas fa-graduation-cap"></i>
+        <div className="p-4 sm:p-5 bg-white rounded-xl border border-slate-200/80">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-slate-500">MAKESTA Terlaksana</span>
+            <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+              <GraduationCap className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            {stats.totalMakesta} <span className="text-xs font-bold text-slate-400">Kegiatan</span>
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">
+            {stats.totalMakesta} <span className="text-sm font-medium text-slate-400">Kegiatan</span>
           </p>
-          <p className="text-[10px] text-slate-400 mt-1 font-semibold">
-            Periode Khidmat 2025–2027
+          <p className="text-xs text-slate-500 mt-1">
+            Periode {activePeriod?.name || "2025–2027"}
           </p>
         </div>
 
-        {/* Metric 4 */}
-        <div className="p-5 bg-white rounded-2xl border border-slate-100 shadow-sm hover:border-slate-200 transition">
-          <div className="flex items-center justify-between mb-3">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Legalitas SP Aman</span>
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xs">
-              <i className="fas fa-check-double"></i>
+        <div className="p-4 sm:p-5 bg-white rounded-xl border border-slate-200/80">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-medium text-slate-500">Legalitas SP Aman</span>
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            {legalityRate}%
-          </p>
-          <p className="text-[10px] text-emerald-600 font-bold mt-1">
-            Status Legalitas Aktif
+          <p className="text-2xl font-bold text-slate-900 tabular-nums">{legalityRate}%</p>
+          <p className="text-xs text-emerald-600 font-medium mt-1">
+            Pimpinan {selectedBanom.toUpperCase()} aktif
           </p>
         </div>
-      </div>
+      </section>
 
-      {/* ─── Segmented Control Views (Linear / Vercel Tabs) ────────────────────── */}
-      <div className="space-y-6">
-        {/* Navigation Tabs Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-150 pb-2">
-          <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 max-w-fit">
+      {/* ─── Segmented Workspace Tabs ──────────────────────────────────────────── */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200/70 self-start">
             <button
               onClick={() => setActiveTab("legalitas")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-2 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition inline-flex items-center gap-1.5 ${
                 activeTab === "legalitas"
-                  ? "bg-white text-brand-purple shadow-sm border border-slate-100"
+                  ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <i className="fas fa-shield-alt text-xs"></i>
-              <span>Legalitas SP Ranting & PK</span>
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Legalitas SP</span>
             </button>
             <button
               onClick={() => setActiveTab("analisis")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-2 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition inline-flex items-center gap-1.5 ${
                 activeTab === "analisis"
-                  ? "bg-white text-brand-purple shadow-sm border border-slate-100"
+                  ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <i className="fas fa-chart-line text-xs"></i>
-              <span>Grafik & Analisis</span>
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Grafik &amp; Analisis</span>
             </button>
             <button
               onClick={() => setActiveTab("agenda")}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition flex items-center gap-2 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition inline-flex items-center gap-1.5 ${
                 activeTab === "agenda"
-                  ? "bg-white text-brand-purple shadow-sm border border-slate-100"
+                  ? "bg-white text-slate-900 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
             >
-              <i className="fas fa-history text-xs"></i>
-              <span>Aktivitas & Agenda</span>
+              <CalendarClock className="w-3.5 h-3.5" />
+              <span>Aktivitas &amp; Agenda</span>
             </button>
           </div>
 
-          <div className="text-[11px] text-slate-400 font-medium">
+          <p className="text-xs text-slate-500">
             Menampilkan data terkini se-Kecamatan Tahunan
-          </div>
+          </p>
         </div>
 
         {/* ── TAB 1: Legalitas SP Ranting & PK ─────────────────────────────────── */}
         {activeTab === "legalitas" && (
-          <div className="bg-white border border-slate-100 rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              {/* Banom Switcher */}
-              <div className="flex items-center gap-2">
-                <div className="bg-slate-100 p-1 rounded-xl flex border border-slate-200">
+          <div className="bg-white border border-slate-200/80 rounded-xl p-4 sm:p-6 space-y-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-3">
+                <div className="bg-slate-100 p-1 rounded-lg inline-flex border border-slate-200/60">
                   <button
                     onClick={() => setSelectedBanom("ipnu")}
-                    className={`px-4 py-1.5 rounded-lg text-xs font-black transition ${
+                    className={`px-3.5 py-1 rounded-md text-xs font-semibold transition ${
                       selectedBanom === "ipnu"
                         ? "bg-brand-purple text-white shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     IPNU
                   </button>
                   <button
                     onClick={() => setSelectedBanom("ippnu")}
-                    className={`px-4 py-1.5 rounded-lg text-xs font-black transition ${
+                    className={`px-3.5 py-1 rounded-md text-xs font-semibold transition ${
                       selectedBanom === "ippnu"
                         ? "bg-emerald-600 text-white shadow-sm"
-                        : "text-slate-500 hover:text-slate-800"
+                        : "text-slate-600 hover:text-slate-900"
                     }`}
                   >
                     IPPNU
                   </button>
                 </div>
-                <span className="text-xs text-slate-400 font-semibold hidden sm:inline">
-                  &bull; Total: {activeSpList.length} Pimpinan Terdaftar
+                <span className="text-xs text-slate-500 hidden sm:inline">
+                  {activeSpList.length} Pimpinan terdaftar
                 </span>
               </div>
 
-              {/* Search Bar */}
               <div className="relative w-full md:w-72">
-                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
-                  placeholder="Cari pimpinan / nomor SP..."
+                  placeholder="Cari pimpinan atau nomor SP..."
                   value={spSearchQuery}
                   onChange={(e) => setSpSearchQuery(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-9 pr-4 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-lg py-1.5 pl-8 pr-3 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-purple focus:bg-white transition"
                 />
               </div>
             </div>
 
-            {/* SP Table */}
-            <div className="overflow-x-auto rounded-xl border border-slate-100">
+            <div className="overflow-x-auto rounded-lg border border-slate-200/80">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-50/80 text-slate-400 font-extrabold uppercase tracking-wider text-[10px] border-b border-slate-100">
-                    <th className="p-3.5 pl-4">Pimpinan</th>
-                    <th className="p-3.5">Nomor SP</th>
-                    <th className="p-3.5">Batas Akhir</th>
-                    <th className="p-3.5">Sisa Masa Aktif</th>
-                    <th className="p-3.5 pr-4">Status</th>
+                  <tr className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200/80">
+                    <th className="py-3 pl-4 pr-3">Pimpinan</th>
+                    <th className="py-3 px-3">Nomor SP</th>
+                    <th className="py-3 px-3">Batas Akhir</th>
+                    <th className="py-3 px-3 text-right">Sisa Masa Aktif</th>
+                    <th className="py-3 pl-3 pr-4 text-right">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
+                <tbody className="divide-y divide-slate-100 text-slate-700">
                   {dataLoading ? (
-                    <tr>
-                      <td colSpan={5} className="p-8 text-center text-xs text-slate-400 font-medium">
-                        <i className="fas fa-spinner fa-spin mr-2 text-brand-purple"></i> Memuat data legalitas...
-                      </td>
-                    </tr>
+                    Array.from({ length: 5 }).map((_, idx) => (
+                      <tr key={idx} className="animate-pulse">
+                        <td className="py-3.5 pl-4 pr-3">
+                          <div className="h-3.5 w-36 bg-slate-200 rounded mb-1.5"></div>
+                          <div className="h-2.5 w-16 bg-slate-100 rounded"></div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="h-3 w-32 bg-slate-100 rounded"></div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="h-3 w-20 bg-slate-100 rounded"></div>
+                        </td>
+                        <td className="py-3.5 px-3">
+                          <div className="h-3 w-16 bg-slate-100 rounded ml-auto"></div>
+                        </td>
+                        <td className="py-3.5 pl-3 pr-4">
+                          <div className="h-5 w-24 bg-slate-100 rounded-full ml-auto"></div>
+                        </td>
+                      </tr>
+                    ))
                   ) : filteredSpList.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-xs text-slate-400 font-bold">
-                        <i className="fas fa-search-minus mr-2"></i> Pimpinan tidak ditemukan
+                      <td colSpan={5} className="p-8 text-center text-xs text-slate-500">
+                        Pimpinan tidak ditemukan. Coba ubah kata kunci pencarian.
                       </td>
                     </tr>
                   ) : (
@@ -331,24 +374,36 @@ export default function Home() {
                       });
 
                       return (
-                        <tr key={index} className="hover:bg-slate-50/70 transition">
-                          <td className="p-3.5 pl-4">
-                            <span className="font-bold text-slate-900 block">{item.name}</span>
-                            <span className="text-[10px] text-slate-400 capitalize">{item.type}</span>
+                        <tr key={index} className="hover:bg-slate-50/80 transition-colors">
+                          <td className="py-3 pl-4 pr-3">
+                            <span className="font-semibold text-slate-900 block">{item.name}</span>
+                            <span className="text-[11px] text-slate-400 capitalize">{item.type}</span>
                           </td>
-                          <td className="p-3.5 font-mono text-slate-400 text-[11px]">{item.spNumber}</td>
-                          <td className="p-3.5 text-slate-600 font-semibold">{formattedDate}</td>
-                          <td className="p-3.5">
+                          <td className="py-3 px-3 font-mono text-slate-500 text-[11px]">
+                            {item.spNumber}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600 font-medium">{formattedDate}</td>
+                          <td className="py-3 px-3 text-right tabular-nums">
                             {analysis.diffInDays < 0 ? (
-                              <span className="text-red-600 font-bold">Habis {Math.abs(analysis.diffInDays)} hari lalu</span>
+                              <span className="text-red-600 font-semibold">
+                                Habis {Math.abs(analysis.diffInDays)} hari lalu
+                              </span>
                             ) : (
-                              <span className={analysis.cluster === "kritis" ? "text-amber-600 font-bold" : "text-slate-700"}>
+                              <span
+                                className={
+                                  analysis.cluster === "kritis"
+                                    ? "text-amber-600 font-semibold"
+                                    : "text-slate-700"
+                                }
+                              >
                                 {analysis.diffInDays} hari lagi
                               </span>
                             )}
                           </td>
-                          <td className="p-3.5 pr-4">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${analysis.badgeClass}`}>
+                          <td className="py-3 pl-3 pr-4 text-right">
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${analysis.badgeClass}`}
+                            >
                               {analysis.statusLabel}
                             </span>
                           </td>
@@ -360,10 +415,14 @@ export default function Home() {
               </table>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400 pt-1">
-              <span>* SP yang mendekati batas kadaluwarsa (&lt; 3 bulan) wajib mengajukan Konferensi Ranting.</span>
-              <Link href="/administrasi" className="text-brand-purple font-bold hover:underline">
-                Ajukan Rekomendasi SP Baru &rarr;
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+              <span>SP yang mendekati masa berakhir (&lt; 3 bulan) wajib mengajukan Konferensi.</span>
+              <Link
+                href="/administrasi"
+                className="text-brand-purple font-semibold hover:underline inline-flex items-center gap-1"
+              >
+                <span>Ajukan Rekomendasi SP Baru</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
@@ -371,105 +430,125 @@ export default function Home() {
 
         {/* ── TAB 2: Grafik & Analisis ─────────────────────────────────────────── */}
         {activeTab === "analisis" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Member Growth Chart */}
-              <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div>
-                    <h4 className="font-extrabold text-sm text-slate-800">Pertumbuhan Kader Tahunan</h4>
-                    <p className="text-[11px] text-slate-400">Tren akumulasi kaderisasi formal (2022–2026)</p>
+                    <h4 className="font-semibold text-sm text-slate-900">
+                      Pertumbuhan Kader Tahunan
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Tren akumulasi kaderisasi formal (2022–2026)
+                    </p>
                   </div>
-                  <span className="text-[10px] font-black uppercase text-brand-purple bg-violet-50 px-2 py-0.5 rounded">
-                    +15% YoY
+                  <span className="text-xs font-medium text-brand-purple bg-violet-50 px-2.5 py-0.5 rounded-md">
+                    Live Stats
                   </span>
                 </div>
-                <div className="h-64 w-full">
-                  <MemberGrowthChart />
-                </div>
+                <MemberGrowthChart totalKader={stats.totalKader} />
               </div>
 
-              {/* Status SP Health */}
-              <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-3">
-                <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+              <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-3">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                   <div>
-                    <h4 className="font-extrabold text-sm text-slate-800">Komposisi Legalitas Organisasi</h4>
-                    <p className="text-[11px] text-slate-400">Proporsi pimpinan ranting/komisariat aktif vs kritis</p>
+                    <h4 className="font-semibold text-sm text-slate-900">
+                      Komposisi Legalitas SP ({selectedBanom.toUpperCase()})
+                    </h4>
+                    <p className="text-xs text-slate-500">
+                      Proporsi pimpinan aktif, kritis, dan habis masa berlaku
+                    </p>
                   </div>
-                  <span className="text-[10px] font-black uppercase text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-                    24 Unit
+                  <span className="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-md">
+                    {activeSpList.length} Unit
                   </span>
                 </div>
-                <div className="h-64 w-full">
-                  <SpStatusChart />
-                </div>
+                <SpStatusChart spList={activeSpList} />
               </div>
             </div>
 
-            {/* Active Entities Activity Chart */}
-            <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-50 pb-3">
+            <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-3">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h4 className="font-extrabold text-sm text-slate-800">Keaktifan Kaderisasi Ranting Teratas</h4>
-                  <p className="text-[11px] text-slate-400">Jumlah pelaksanaan MAKESTA dan RTL per ranting</p>
+                  <h4 className="font-semibold text-sm text-slate-900">
+                    Partisipasi Kaderisasi MAKESTA per Pimpinan
+                  </h4>
+                  <p className="text-xs text-slate-500">
+                    Jumlah peserta MAKESTA yang tercatat di database PAC
+                  </p>
                 </div>
-                <span className="text-[10px] font-black uppercase text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
-                  Top Ranting
+                <span className="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                  {appData.makesta.length} Kegiatan
                 </span>
               </div>
-              <div className="h-64 w-full">
-                <ActivityChart />
-              </div>
+              <ActivityChart makestaList={appData.makesta} />
             </div>
           </div>
         )}
 
         {/* ── TAB 3: Aktivitas & Agenda ────────────────────────────────────────── */}
         {activeTab === "agenda" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            {/* Timeline */}
-            <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-50 pb-3">
-                <h4 className="font-extrabold text-sm text-slate-800">Timeline Aktivitas Organisasi</h4>
-                <span className="text-[10px] font-bold text-slate-400">Terbaru</span>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h4 className="font-semibold text-sm text-slate-900">Aktivitas Organisasi</h4>
+                <span className="text-xs text-slate-400">Terbaru</span>
               </div>
-              <div className="relative border-l-2 border-slate-100 pl-6 ml-3 space-y-6 py-2">
-                {timelineItems.map((item, index) => (
-                  <div key={index} className="relative">
-                    <span className={`absolute -left-10 top-0.5 w-7 h-7 rounded-full flex items-center justify-center text-xs shadow-sm ${item.color}`}>
-                      <i className={`fas ${item.icon}`}></i>
-                    </span>
-                    <div className="space-y-0.5">
-                      <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">{item.time}</span>
-                      <p className="text-xs text-slate-700 font-semibold">{item.text}</p>
+              <div className="relative border-l border-slate-200 pl-6 ml-3 space-y-5 py-1">
+                {timelineItems.map((item, index) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={index} className="relative">
+                      <span
+                        className={`absolute -left-9 top-0.5 w-6 h-6 rounded-full flex items-center justify-center border border-white ${item.color}`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="space-y-0.5">
+                        <span className="text-[11px] font-medium text-slate-400 block">
+                          {item.time}
+                        </span>
+                        <p className="text-xs text-slate-700 font-medium">{item.text}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            {/* Upcoming Agendas Preview */}
-            <div className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm space-y-4">
-              <div className="flex items-center justify-between border-b border-slate-50 pb-3">
-                <h4 className="font-extrabold text-sm text-slate-800">Agenda Kegiatan Terdekat</h4>
-                <Link href="/kalender" className="text-xs font-bold text-brand-purple hover:underline">
-                  Lihat Kalender Penuh &rarr;
+            <div className="bg-white border border-slate-200/80 rounded-xl p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h4 className="font-semibold text-sm text-slate-900">Agenda Kegiatan Terdekat</h4>
+                <Link
+                  href="/kalender"
+                  className="text-xs font-semibold text-brand-purple hover:underline inline-flex items-center gap-1"
+                >
+                  <span>Kalender Penuh</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {upcomingAgendas.map((agenda, index) => (
-                  <div key={index} className="p-4 rounded-2xl bg-slate-50/70 border border-slate-100 flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-violet-100 text-brand-purple flex items-center justify-center font-bold text-xs flex-shrink-0">
-                      <i className="far fa-calendar-alt text-sm"></i>
+                  <div
+                    key={index}
+                    className="p-3.5 rounded-lg bg-slate-50/70 border border-slate-200/70 flex items-start gap-3"
+                  >
+                    <div className="w-9 h-9 rounded-lg bg-violet-50 text-brand-purple flex items-center justify-center flex-shrink-0">
+                      <Calendar className="w-4 h-4" />
                     </div>
-                    <div className="space-y-1">
-                      <span className="font-extrabold text-xs text-slate-800 block">{agenda.title}</span>
-                      <p className="text-[11px] text-slate-500 font-medium">
-                        {agenda.date} &bull; {agenda.time}
+                    <div className="space-y-0.5 min-w-0">
+                      <span className="font-semibold text-xs text-slate-900 block">
+                        {agenda.title}
+                      </span>
+                      <p className="text-xs text-slate-500">
+                        {agenda.date} • {agenda.time}
                       </p>
-                      <p className="text-[10px] text-slate-400">
-                        <i className="fas fa-map-marker-alt mr-1"></i> {agenda.location} (PIC: {agenda.pic})
+                      <p className="text-xs text-slate-400 inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        <span>
+                          {agenda.location} (PIC: {agenda.pic})
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -478,7 +557,7 @@ export default function Home() {
             </div>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
