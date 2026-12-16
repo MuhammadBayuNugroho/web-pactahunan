@@ -9,6 +9,8 @@ import {
   KomentarItem,
   RepoItem,
   SettingsObj,
+  AdministrasiItem,
+  AgendaItem,
   mockSpData,
   mockMakestaData,
   mockBeritaData,
@@ -16,7 +18,6 @@ import {
 } from "@/lib/api/client";
 import { ActiveContext, ActivityLog, Period, RoleId, Unit } from "@/lib/types";
 import { DEFAULT_PERIODS, DEFAULT_UNITS } from "@/lib/constants/organization";
-import { authenticateAdmin } from "@/lib/server/auth";
 import { createLogEntry, sendActivityLog } from "@/lib/server/activityLogger";
 
 export type Role = "guest" | "anggota" | "admin_komisariat" | "admin_ranting" | "admin_pac" | "super_admin" | RoleId;
@@ -45,6 +46,8 @@ export interface AppData {
   komentar: KomentarItem[];
   settings: SettingsObj;
   repository: RepoItem[];
+  administrasi: AdministrasiItem[];
+  agenda: AgendaItem[];
 }
 
 const DEFAULT_APP_DATA: AppData = {
@@ -55,6 +58,8 @@ const DEFAULT_APP_DATA: AppData = {
   komentar: [],
   settings: {},
   repository: mockRepoData,
+  administrasi: [],
+  agenda: [],
 };
 
 interface AppContextType {
@@ -132,29 +137,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [dataLoading, setDataLoading] = useState(true);
   const [dataLoaded, setDataLoaded] = useState(false);
 
-  // Load from localStorage on client side mount
+  // Hydrate authenticated session from server HTTP-only cookie
   useEffect(() => {
-    const savedUrl = localStorage.getItem("appsScriptUrl");
-    if (savedUrl) setAppsScriptUrlState(savedUrl);
-    else {
-      const defaultUrl =
-        "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec";
-      setAppsScriptUrlState(defaultUrl);
-      localStorage.setItem("appsScriptUrl", defaultUrl);
-    }
-
-    const savedUser = localStorage.getItem("session_user");
-    if (savedUser) {
+    const hydrateSession = async () => {
       try {
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-        if (parsed.activeContext) {
-          setActiveContext(parsed.activeContext);
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.authenticated && data.activeContext) {
+          const ctx: ActiveContext = data.activeContext;
+          setActiveContext(ctx);
+          setUser({
+            name: ctx.userName,
+            role: ctx.role.toLowerCase() as Role,
+            pimpinan: ctx.unitName,
+            activeContext: ctx,
+          });
         }
       } catch (e) {
-        console.error("Gagal membaca session user:", e);
+        console.error("Gagal memverifikasi sesi server:", e);
       }
-    }
+    };
+    hydrateSession();
   }, []);
 
   // Fetch global data once on mount — shared across all pages
@@ -241,13 +245,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const targetUnitId = pimpinanOrUnitId || "Mantingan";
     const targetPeriodId = periodId || activePeriod.id;
 
-    // Call server-side authentication verifier
-    const authResult = await authenticateAdmin({
-      role: targetRole,
-      unitId: targetUnitId,
-      periodId: targetPeriodId,
-      password: passwordOrPin,
-    });
+    // Call server-side authentication API (sets HTTP-only session cookie)
+    let authResult: { success: boolean; message?: string; activeContext?: ActiveContext } = {
+      success: false,
+      message: "Gagal menghubungi server autentikasi.",
+    };
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          role: targetRole,
+          unitId: targetUnitId,
+          periodId: targetPeriodId,
+          password: passwordOrPin,
+        }),
+      });
+      authResult = await res.json();
+    } catch (err) {
+      console.error("Login request error:", err);
+    }
 
     if (authResult.success && authResult.activeContext) {
       const ctx = authResult.activeContext;
@@ -260,7 +277,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       setUser(newUser);
       setActiveContext(ctx);
-      localStorage.setItem("session_user", JSON.stringify(newUser));
 
       // Record Activity Log for LOGIN
       const logEntry = createLogEntry({
@@ -273,7 +289,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         description: `Pengguna ${ctx.userName} (${ctx.role}) berhasil masuk sistem. Periode Context: ${ctx.periodName}`,
       });
       setActivityLogs((prev) => [logEntry, ...prev]);
-      sendActivityLog(logEntry, appsScriptUrl);
+      sendActivityLog(logEntry);
 
       showToast(
         "Login Berhasil",
@@ -287,7 +303,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return false;
   };
 
-  const logout = () => {
+  const logout = async () => {
     if (activeContext) {
       const logEntry = createLogEntry({
         userId: activeContext.userId,
@@ -299,7 +315,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         description: `Pengguna ${activeContext.userName} keluar dari sistem.`,
       });
       setActivityLogs((prev) => [logEntry, ...prev]);
-      sendActivityLog(logEntry, appsScriptUrl);
+      sendActivityLog(logEntry);
+    }
+
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // ignore network error on logout
     }
 
     setUser(null);
@@ -329,7 +351,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     setActivityLogs((prev) => [logEntry, ...prev]);
-    await sendActivityLog(logEntry, appsScriptUrl);
+    await sendActivityLog(logEntry);
   };
 
   const addNotification = (title: string, message: string, type: AppNotification["type"]) => {
@@ -392,22 +414,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       {toast && toast.show && (
         <div className="fixed bottom-5 right-5 z-50 transform transition-all duration-300 ease-in-out bg-white text-slate-900 px-5 py-4 rounded-2xl shadow-xl border border-violet-100 flex items-center gap-3 max-w-sm">
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${
-              toast.type === "success"
-                ? "bg-emerald-50 text-emerald-600"
-                : toast.type === "error"
+            className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${toast.type === "success"
+              ? "bg-emerald-50 text-emerald-600"
+              : toast.type === "error"
                 ? "bg-red-50 text-red-650"
                 : "bg-blue-50 text-blue-600"
-            }`}
+              }`}
           >
             <i
-              className={`fas ${
-                toast.type === "success"
-                  ? "fa-check-circle"
-                  : toast.type === "error"
+              className={`fas ${toast.type === "success"
+                ? "fa-check-circle"
+                : toast.type === "error"
                   ? "fa-exclamation-circle"
                   : "fa-info-circle"
-              } text-lg`}
+                } text-lg`}
             ></i>
           </div>
           <div>

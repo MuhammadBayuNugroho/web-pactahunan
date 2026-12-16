@@ -5,11 +5,12 @@ import { useApp } from "@/lib/context/AppContext";
 import {
   submitSpForm,
   submitUndanganForm,
+  validateUploadFile,
 } from "@/lib/api/client";
 import { INITIAL_MOCK_LETTERS } from "@/lib/server/letterService";
 
 export default function AdministrasiPage() {
-  const { showToast, logActivity } = useApp();
+  const { showToast, logActivity, appData, refreshData } = useApp();
   const [activeTab, setActiveTab] = useState<"sp" | "undangan" | "tracking">("sp");
   const [banom, setBanom] = useState<"ipnu" | "ippnu">("ipnu");
 
@@ -84,14 +85,27 @@ export default function AdministrasiPage() {
       return;
     }
 
+    const err1 = validateUploadFile(spFile1);
+    if (err1) {
+      showToast("Berkas Tidak Valid", err1, "error");
+      return;
+    }
+    const err2 = validateUploadFile(spFile2);
+    if (err2) {
+      showToast("Berkas Tidak Valid", err2, "error");
+      return;
+    }
+
     try {
       setSubmittingSp(true);
       showToast("Mengunggah Berkas", "Mohon tunggu sebentar, sedang mengirim data...", "info");
 
       const file1Base64 = await fileToBase64(spFile1);
       const file2Base64 = await fileToBase64(spFile2);
+      const ticketNum = `REQ-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
 
       const payload = {
+        ticketNumber: ticketNum,
         banom,
         unitName: spPimpinan,
         spNumber: spNoSurat,
@@ -106,9 +120,8 @@ export default function AdministrasiPage() {
         filePengurusType: spFile2.type,
       };
 
-      const ticketNum = `REQ-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
-
       await submitSpForm(payload);
+      refreshData();
 
       // Record Activity Log
       if (typeof logActivity === "function") {
@@ -149,6 +162,12 @@ export default function AdministrasiPage() {
       return;
     }
 
+    const errFile = validateUploadFile(undFile);
+    if (errFile) {
+      showToast("Berkas Tidak Valid", errFile, "error");
+      return;
+    }
+
     try {
       setSubmittingUnd(true);
       showToast("Mengunggah Berkas", "Mohon tunggu sebentar, sedang mengirim surat undangan...", "info");
@@ -157,6 +176,7 @@ export default function AdministrasiPage() {
       const ticketNum = `TKT-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 90000)}`;
 
       const payload = {
+        ticketNumber: ticketNum,
         pimpinan: undPimpinan,
         nomorSurat: undNoSurat,
         pengirim: undPengirim,
@@ -170,6 +190,7 @@ export default function AdministrasiPage() {
       };
 
       await submitUndanganForm(payload);
+      refreshData();
 
       // Record Activity Log
       if (typeof logActivity === "function") {
@@ -212,7 +233,45 @@ export default function AdministrasiPage() {
     const queryStr = q.trim().toUpperCase();
     if (!queryStr) return;
 
-    // Direct match with mock letters or dynamic lookup
+    // 1. Cari di data live Google Sheets (appData.administrasi)
+    const foundLive = (appData.administrasi || []).find(
+      (item) =>
+        item.ticketNumber.toUpperCase() === queryStr ||
+        item.noSurat.toUpperCase().includes(queryStr)
+    );
+
+    if (foundLive) {
+      const normalizedStatus = (["Draft", "Diajukan", "Diverifikasi", "Perlu Revisi", "Disetujui", "Selesai"].includes(foundLive.status)
+        ? foundLive.status
+        : "Diajukan") as "Draft" | "Diajukan" | "Diverifikasi" | "Perlu Revisi" | "Disetujui" | "Selesai";
+
+      setTrackedItem({
+        id: foundLive.ticketNumber,
+        pimpinan: foundLive.pimpinan,
+        tipe: foundLive.jenis,
+        noSurat: foundLive.noSurat,
+        tanggal: foundLive.tanggal,
+        status: normalizedStatus,
+        catatan: foundLive.catatan,
+        history: [
+          {
+            status: "Diajukan",
+            date: foundLive.timestamp
+              ? new Date(foundLive.timestamp).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })
+              : foundLive.tanggal,
+            note: "Berkas diterima oleh sistem Portal Satu Pintu.",
+          },
+          {
+            status: normalizedStatus,
+            date: "Status Terkini",
+            note: foundLive.catatan || "Dalam pemantauan Sekretariat PAC.",
+          },
+        ],
+      });
+      return;
+    }
+
+    // 2. Fallback ke data contoh lokal
     const foundMock = INITIAL_MOCK_LETTERS.find(
       (m) => m.ticketNumber.toUpperCase() === queryStr || m.noSurat.toUpperCase().includes(queryStr)
     );
@@ -235,21 +294,8 @@ export default function AdministrasiPage() {
       return;
     }
 
-    // Default dynamic lookup for newly generated tickets
-    setTrackedItem({
-      id: queryStr.startsWith("REQ-") || queryStr.startsWith("TKT-") ? queryStr : `REQ-2026-${Math.floor(10000 + Math.random() * 90000)}`,
-      pimpinan: `Pimpinan Pemohon (${queryStr})`,
-      tipe: queryStr.startsWith("TKT-") ? "Surat Undangan Kegiatan" : "Rekomendasi Surat Pengesahan (SP)",
-      noSurat: queryStr.includes("/") ? queryStr : "034/PR/IPNU-IPPNU/2026",
-      tanggal: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }),
-      status: "Diverifikasi",
-      catatan: "Berkas digital telah diterima oleh Sekretariat PAC Tahunan. Berkas sedang diverifikasi keabsahan fisiknya.",
-      history: [
-        { status: "Draft", date: "Hari ini, 09:00", note: "Formulir permohonan dibuat online." },
-        { status: "Diajukan", date: "Hari ini, 09:15", note: "Berkas digital berhasil diunggah ke Google Drive & database." },
-        { status: "Diverifikasi", date: "Hari ini, 10:30", note: "Status dalam verifikasi Sekretaris PAC." },
-      ],
-    });
+    setTrackedItem(null);
+    showToast("Tiket Tidak Ditemukan", `Nomor tiket atau surat "${q.trim()}" belum terdaftar di database.`, "error");
   };
 
   const sendWhatsApp = () => {

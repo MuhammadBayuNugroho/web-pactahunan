@@ -144,10 +144,28 @@ export default function KalenderPage() {
       };
     });
 
-    return [...staticAgendas, ...makestaAgendas].sort(
+    // Gabungkan agenda live dari Google Sheets (jika ada) tanpa duplikasi ID
+    const liveAgendas: Agenda[] = (appData.agenda || []).map((a) => ({
+      id: a.id,
+      title: a.title,
+      organizer: a.organizer,
+      organizerType: a.organizerType || "PAC",
+      date: a.date,
+      time: a.time,
+      location: a.location,
+      pic: a.pic,
+      status: a.status === "Selesai" ? "Selesai" : "Mendatang",
+    }));
+
+    const mergedById = new Map<string, Agenda>();
+    [...staticAgendas, ...makestaAgendas, ...liveAgendas].forEach((ag) => {
+      mergedById.set(ag.id, ag);
+    });
+
+    return Array.from(mergedById.values()).sort(
       (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
     );
-  }, [appData.makesta]);
+  }, [appData.makesta, appData.agenda]);
 
   const filteredAgendas = agendas.filter((item) => {
     const matchesType = filterType === "all" || item.organizerType === filterType;

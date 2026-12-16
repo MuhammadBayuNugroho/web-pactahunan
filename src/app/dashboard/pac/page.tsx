@@ -24,8 +24,12 @@ import {
   adminUpdateBerita,
   adminDeleteBerita,
   adminUpdateSettings,
-  analyzeSpLegality
+  analyzeSpLegality,
+  AdministrasiItem,
+  validateUploadFile
 } from "@/lib/api/client";
+import AdministrasiTab from "@/components/dashboard/pac/AdministrasiTab";
+import SettingsTab from "@/components/dashboard/pac/SettingsTab";
 
 export default function PacDashboard() {
   const router = useRouter();
@@ -40,34 +44,7 @@ export default function PacDashboard() {
   const [makestaList, setMakestaList] = useState<MakestaItem[]>([]);
   const [repoList, setRepoList] = useState<RepoItem[]>([]);
   const [beritaList, setBeritaList] = useState<BeritaItem[]>([]);
-  const [lettersList, setLettersList] = useState<any[]>([
-    {
-      id: "let_01",
-      ticketNumber: "REQ-2026-0891",
-      type: "REKOMENDASI_SP",
-      unitName: "PR IPNU Mantingan",
-      noSurat: "012/PR/IPNU/VII/2026",
-      tglSurat: "2026-07-28",
-      senderName: "Rekan Ahmad Syarif",
-      senderPhone: "6282242147243",
-      perihal: "Permohonan Rekomendasi Surat Pengesahan (SP) PR IPNU Mantingan Period 2026-2028",
-      status: "DIVERIFIKASI",
-      catatan: "Berkas fisik permohonan sedang diverifikasi keabsahannya oleh Sekretaris PAC.",
-    },
-    {
-      id: "let_02",
-      ticketNumber: "TKT-2026-4819",
-      type: "UNDANGAN",
-      unitName: "PK IPNU IPPNU MA Mada Nusantara",
-      noSurat: "005/PK/IPNU-IPPNU/VIII/2026",
-      tglSurat: "2026-08-01",
-      senderName: "Rekanita Sofia",
-      senderPhone: "6282242147243",
-      perihal: "Undangan Pelantikan & Makesta PK Mada Nusantara",
-      status: "DISETUJUI",
-      catatan: "Surat disposisi diterima & perwakilan PAC dijadwalkan hadir.",
-    },
-  ]);
+  const [lettersList, setLettersList] = useState<AdministrasiItem[]>([]);
 
   // Search queries per tab
   const [spSearch, setSpSearch] = useState("");
@@ -126,8 +103,6 @@ export default function PacDashboard() {
   const [pdfIpnuUrl, setPdfIpnuUrl] = useState("");
   const [pdfIppnuUrl, setPdfIppnuUrl] = useState("");
 
-  const localPin = "admin1234";
-
   useEffect(() => {
     // Session Guard
     if (!user) {
@@ -153,7 +128,11 @@ export default function PacDashboard() {
     if (appData.settings) {
       if (appData.settings.pdfIpnuUrl) setPdfIpnuUrl(appData.settings.pdfIpnuUrl);
       if (appData.settings.pdfIppnuUrl) setPdfIppnuUrl(appData.settings.pdfIppnuUrl);
+      if (appData.settings.secName) setSecName(appData.settings.secName);
+      if (appData.settings.secWa) setSecWa(appData.settings.secWa);
     }
+
+    setLettersList(appData.administrasi || []);
   }, [user, router, appData, dataLoading]);
 
   // ─── SP Actions ─────────────────────────────────────────────────────────────
@@ -195,7 +174,7 @@ export default function PacDashboard() {
     try {
       showToast("Menyimpan SP", "Sedang memproses penyimpanan database...", "info");
       if (editingSpIdx !== null) {
-        await adminUpdateSp(spBanom, editingSpIdx, newItem, localPin);
+        await adminUpdateSp(spBanom, editingSpIdx, newItem);
         if (spBanom === "ipnu") {
           const list = [...spIpnu];
           list[editingSpIdx] = newItem;
@@ -207,7 +186,7 @@ export default function PacDashboard() {
         }
         showToast("SP Berhasil Diperbarui", "Data berhasil diperbarui di database.", "success");
       } else {
-        await adminAddSp(spBanom, newItem, localPin);
+        await adminAddSp(spBanom, newItem);
         if (spBanom === "ipnu") setSpIpnu([...spIpnu, newItem]);
         else setSpIppnu([...spIppnu, newItem]);
         showToast("SP Berhasil Ditambahkan", "Data berhasil ditambahkan ke database.", "success");
@@ -223,7 +202,7 @@ export default function PacDashboard() {
     if (!confirm("Apakah Anda yakin ingin menghapus data SP ini?")) return;
     try {
       showToast("Menghapus Data", "Sedang menghapus...", "info");
-      await adminDeleteSp(banom, index, localPin);
+      await adminDeleteSp(banom, index);
       if (banom === "ipnu") {
         setSpIpnu(spIpnu.filter((_, idx) => idx !== index));
       } else {
@@ -285,13 +264,13 @@ export default function PacDashboard() {
     try {
       showToast("Menyimpan Makesta", "Memproses penyimpanan...", "info");
       if (editingMakestaIdx !== null) {
-        await adminUpdateMakesta(editingMakestaIdx, newItem, localPin);
+        await adminUpdateMakesta(editingMakestaIdx, newItem);
         const list = [...makestaList];
         list[editingMakestaIdx] = newItem;
         setMakestaList(list);
         showToast("Makesta Diperbarui", "Data berhasil disimpan.", "success");
       } else {
-        await adminAddMakesta(newItem, localPin);
+        await adminAddMakesta(newItem);
         setMakestaList([...makestaList, newItem]);
         showToast("Makesta Ditambahkan", "Data berhasil direkam.", "success");
       }
@@ -306,7 +285,7 @@ export default function PacDashboard() {
     if (!confirm("Hapus catatan Makesta ini?")) return;
     try {
       showToast("Menghapus...", "Sedang memproses...", "info");
-      await adminDeleteMakesta(index, localPin);
+      await adminDeleteMakesta(index);
       setMakestaList(makestaList.filter((_, idx) => idx !== index));
       showToast("Berhasil Dihapus", "Catatan Makesta telah dihapus.", "success");
       refreshData();
@@ -350,12 +329,12 @@ export default function PacDashboard() {
     try {
       showToast("Menyimpan Dokumen", "Memproses...", "info");
       if (editingRepoIdx !== null) {
-        await adminUpdateRepo(editingRepoIdx, newItem, localPin);
+        await adminUpdateRepo(editingRepoIdx, newItem);
         const list = [...repoList];
         list[editingRepoIdx] = newItem;
         setRepoList(list);
       } else {
-        await adminAddRepo(newItem, localPin);
+        await adminAddRepo(newItem);
         setRepoList([...repoList, newItem]);
       }
       setRepoModalOpen(false);
@@ -369,7 +348,7 @@ export default function PacDashboard() {
   const handleRepoDelete = async (index: number) => {
     if (!confirm("Hapus dokumen repositori ini?")) return;
     try {
-      await adminDeleteRepo(index, localPin);
+      await adminDeleteRepo(index);
       setRepoList(repoList.filter((_, idx) => idx !== index));
       showToast("Dihapus", "Dokumen repositori dihapus.", "success");
       refreshData();
@@ -422,8 +401,9 @@ export default function PacDashboard() {
   const handleImageFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      showToast("File Terlalu Besar", "Maksimal ukuran foto adalah 5MB.", "error");
+    const imgErr = validateUploadFile(file, ["image/jpeg", "image/png", "image/webp"]);
+    if (imgErr) {
+      showToast("File Tidak Valid", imgErr, "error");
       return;
     }
     setBeritaFileName(file.name);
@@ -472,12 +452,12 @@ export default function PacDashboard() {
     try {
       showToast("Menyimpan Berita", "Sedang memproses publikasi...", "info");
       if (editingBeritaIdx !== null) {
-        await adminUpdateBerita(editingBeritaIdx, payload, localPin);
+        await adminUpdateBerita(editingBeritaIdx, payload);
         const list = [...beritaList];
         list[editingBeritaIdx] = newItem;
         setBeritaList(list);
       } else {
-        await adminAddBerita(payload, localPin);
+        await adminAddBerita(payload);
         setBeritaList([newItem, ...beritaList]);
       }
       setBeritaModalOpen(false);
@@ -493,7 +473,8 @@ export default function PacDashboard() {
   const handleBeritaDelete = async (index: number) => {
     if (!confirm("Hapus artikel berita ini?")) return;
     try {
-      await adminDeleteBerita(index, localPin);
+      const targetId = beritaList[index]?.id;
+      await adminDeleteBerita(targetId || index);
       setBeritaList(beritaList.filter((_, idx) => idx !== index));
       showToast("Dihapus", "Artikel berita berhasil dihapus.", "success");
       refreshData();
@@ -507,7 +488,7 @@ export default function PacDashboard() {
     e.preventDefault();
     try {
       showToast("Menyimpan Pengaturan", "Sedang memperbarui konfigurasi sistem...", "info");
-      await adminUpdateSettings({ pdfIpnuUrl, pdfIppnuUrl }, localPin);
+      await adminUpdateSettings({ pdfIpnuUrl, pdfIppnuUrl, secName, secWa });
       showToast("Pengaturan Disimpan", "Tautan PDF dan identitas pengurus diperbarui.", "success");
       refreshData();
     } catch {
@@ -661,6 +642,17 @@ export default function PacDashboard() {
         >
           <i className="fas fa-newspaper text-xs"></i>
           <span>Kelola Berita</span>
+        </button>
+        <button
+          onClick={() => setActiveTab("administrasi")}
+          className={`px-3.5 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 flex-shrink-0 ${
+            activeTab === "administrasi"
+              ? "bg-brand-purple text-white shadow-sm"
+              : "text-slate-500 hover:text-slate-800 bg-white border border-slate-150"
+          }`}
+        >
+          <i className="fas fa-inbox text-xs"></i>
+          <span>Administrasi Surat</span>
         </button>
         <button
           onClick={() => setActiveTab("settings")}
@@ -1068,71 +1060,28 @@ export default function PacDashboard() {
         </div>
       )}
 
+      {/* ─── TAB: ADMINISTRASI SURAT ─────────────────────────────────────────── */}
+      {activeTab === "administrasi" && (
+        <AdministrasiTab
+          letters={lettersList}
+          onRefresh={refreshData}
+          showToast={showToast}
+        />
+      )}
+
       {/* ─── TAB 5: PENGATURAN SISTEM ────────────────────────────────────────── */}
       {activeTab === "settings" && (
-        <div className="bg-white border border-slate-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="space-y-1 border-b border-slate-50 pb-3">
-            <h3 className="text-sm font-black text-slate-900 uppercase tracking-wider">
-              Konfigurasi Ekosistem Portal
-            </h3>
-            <p className="text-[11px] text-slate-400">Pengaturan identitas kesekretariatan dan tautan arsip resmi</p>
-          </div>
-
-          <form onSubmit={handleSettingsSave} className="space-y-4 max-w-2xl">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <label className="block text-[9px] font-extrabold text-slate-400 uppercase">Sekretaris Umum PAC</label>
-                <input
-                  type="text"
-                  required
-                  value={secName}
-                  onChange={(e) => setSecName(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="block text-[9px] font-extrabold text-slate-400 uppercase">Nomor WA Sekretaris Umum</label>
-                <input
-                  type="text"
-                  required
-                  value={secWa}
-                  onChange={(e) => setSecWa(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
-                />
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="block text-[9px] font-extrabold text-slate-400 uppercase">Tautan PDF Susunan Pengurus IPNU (Drive)</label>
-                <input
-                  type="url"
-                  value={pdfIpnuUrl}
-                  onChange={(e) => setPdfIpnuUrl(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
-                />
-              </div>
-
-              <div className="space-y-1 sm:col-span-2">
-                <label className="block text-[9px] font-extrabold text-slate-400 uppercase">Tautan PDF Susunan Pengurus IPPNU (Drive)</label>
-                <input
-                  type="url"
-                  value={pdfIppnuUrl}
-                  onChange={(e) => setPdfIppnuUrl(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/..."
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-brand-purple transition"
-                />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-brand-purple hover:bg-brand-purpleDark text-white font-black text-xs uppercase tracking-wider transition shadow-sm"
-            >
-              Simpan Konfigurasi
-            </button>
-          </form>
-        </div>
+        <SettingsTab
+          secName={secName}
+          setSecName={setSecName}
+          secWa={secWa}
+          setSecWa={setSecWa}
+          pdfIpnuUrl={pdfIpnuUrl}
+          setPdfIpnuUrl={setPdfIpnuUrl}
+          pdfIppnuUrl={pdfIppnuUrl}
+          setPdfIppnuUrl={setPdfIppnuUrl}
+          onSubmit={handleSettingsSave}
+        />
       )}
 
       {/* ─── MODAL: Tambah / Edit SP ─────────────────────────────────────────── */}

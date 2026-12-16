@@ -87,6 +87,21 @@ function doPost(e) {
         linkBerkas || data.fileBerkasName,
         linkPengurus || data.filePengurusName
       ]);
+
+      if (data.ticketNumber) {
+        var adminSheet = getOrCreateSheet(ss, "administrasi", ["Timestamp", "ID", "Pimpinan", "Jenis", "Nomor Surat", "Tanggal Surat", "Status", "Catatan"]);
+        adminSheet.appendRow([
+          data.timestamp || new Date().toISOString(),
+          data.ticketNumber,
+          data.unitName,
+          "Pengajuan Rekomendasi SP " + String(data.banom || "").toUpperCase(),
+          data.spNumber,
+          data.spDate,
+          "Diajukan",
+          "Berkas digital diunggah oleh " + (data.senderName || "Pengirim") + ". Menunggu verifikasi Sekretaris PAC."
+        ]);
+      }
+
       return createJsonResponse({ status: "success", message: "Form SP berhasil direkam" });
     }
     
@@ -110,6 +125,21 @@ function doPost(e) {
         data.waktu,
         linkUndangan || data.fileName
       ]);
+
+      if (data.ticketNumber) {
+        var adminSheetUnd = getOrCreateSheet(ss, "administrasi", ["Timestamp", "ID", "Pimpinan", "Jenis", "Nomor Surat", "Tanggal Surat", "Status", "Catatan"]);
+        adminSheetUnd.appendRow([
+          data.timestamp || new Date().toISOString(),
+          data.ticketNumber,
+          data.pimpinan,
+          "Undangan Kegiatan: " + (data.agenda || ""),
+          data.nomorSurat,
+          data.waktu,
+          "Diajukan",
+          "Undangan diunggah oleh " + (data.pengirim || "Pengirim") + ". Menunggu disposisi PAC."
+        ]);
+      }
+
       return createJsonResponse({ status: "success", message: "Form Undangan berhasil direkam" });
     }
     
@@ -148,6 +178,7 @@ function doPost(e) {
     if (action === 'adminDeleteBerita') return handleAdminDeleteBerita(ss, data);
     if (action === 'adminUpdateBerita') return handleAdminUpdateBerita(ss, data);
     if (action === 'adminUpdateSettings') return handleAdminUpdateSettings(ss, data);
+    if (action === 'adminUpdateLetterStatus') return handleAdminUpdateLetterStatus(ss, data);
     if (action === 'submitLike')       return handleSubmitLike(ss, data);
     if (action === 'submitView')       return handleSubmitView(ss, data);
     if (action === 'submitKomentar')   return handleSubmitKomentar(ss, data);
@@ -314,34 +345,48 @@ function handleAdminDeleteRepo(ss, data) {
 
 function handleAdminUpdateSettings(ss, data) {
   if (!validateAdminPin(data)) return createJsonResponse({ status: "error", message: "PIN tidak valid!" });
-  var sheet = getOrCreateSheet(ss, 'settings', ["Key", "Value"], [["pdfIpnuUrl", ""], ["pdfIppnuUrl", ""]]);
+  var sheet = getOrCreateSheet(ss, 'settings', ["Key", "Value"], [["pdfIpnuUrl", ""], ["pdfIppnuUrl", ""], ["secName", ""], ["secWa", ""]]);
   
   var values = sheet.getDataRange().getValues();
-  
-  // Update or insert pdfIpnuUrl
-  var foundIpnu = false;
-  var foundIppnu = false;
-  
+  var keysToUpdate = {
+    pdfIpnuUrl: data.pdfIpnuUrl !== undefined ? String(data.pdfIpnuUrl) : undefined,
+    pdfIppnuUrl: data.pdfIppnuUrl !== undefined ? String(data.pdfIppnuUrl) : undefined,
+    secName: data.secName !== undefined ? String(data.secName) : undefined,
+    secWa: data.secWa !== undefined ? String(data.secWa) : undefined
+  };
+
   for (var i = 1; i < values.length; i++) {
     var key = String(values[i][0]).trim();
-    if (key === "pdfIpnuUrl") {
-      sheet.getRange(i + 1, 2).setValue(data.pdfIpnuUrl || "");
-      foundIpnu = true;
+    if (keysToUpdate[key] !== undefined) {
+      sheet.getRange(i + 1, 2).setValue(keysToUpdate[key]);
+      keysToUpdate[key] = undefined;
     }
-    if (key === "pdfIppnuUrl") {
-      sheet.getRange(i + 1, 2).setValue(data.pdfIppnuUrl || "");
-      foundIppnu = true;
+  }
+
+  for (var k in keysToUpdate) {
+    if (keysToUpdate[k] !== undefined) {
+      sheet.appendRow([k, keysToUpdate[k]]);
     }
   }
   
-  if (!foundIpnu) {
-    sheet.appendRow(["pdfIpnuUrl", data.pdfIpnuUrl || ""]);
+  return createJsonResponse({ status: "success", message: "Pengaturan berhasil disimpan." });
+}
+
+function handleAdminUpdateLetterStatus(ss, data) {
+  if (!validateAdminPin(data)) return createJsonResponse({ status: "error", message: "PIN tidak valid!" });
+  var sheet = ss.getSheetByName('administrasi');
+  if (!sheet) return createJsonResponse({ status: "error", message: "Sheet administrasi tidak ditemukan." });
+  var values = sheet.getDataRange().getValues();
+  var targetId = String(data.ticketNumber || data.id || "").trim();
+
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][1]).trim() === targetId) {
+      if (data.status !== undefined) sheet.getRange(i + 1, 7).setValue(data.status);
+      if (data.catatan !== undefined) sheet.getRange(i + 1, 8).setValue(data.catatan);
+      return createJsonResponse({ status: "success", message: "Status surat berhasil diperbarui." });
+    }
   }
-  if (!foundIppnu) {
-    sheet.appendRow(["pdfIppnuUrl", data.pdfIppnuUrl || ""]);
-  }
-  
-  return createJsonResponse({ status: "success", message: "Tautan PDF pengurus berhasil disimpan." });
+  return createJsonResponse({ status: "error", message: "Tiket surat tidak ditemukan." });
 }
 
 
@@ -499,6 +544,12 @@ function readSpData() {
     [new Date().toISOString(), "SP Ranting Mantingan berhasil disetujui & diaktifkan", "fa-check-circle", "emerald"]
   ]);
 
+  var sheetRepository = getOrCreateSheet(ss, "repository", ["ID", "Judul", "Deskripsi", "Kategori", "Drive ID", "Cover Image"], [
+    ["pedoman-1", "Buku Pedoman Kaderisasi IPNU IPPNU", "Buku panduan kurikulum kaderisasi formal resmi hasil Kongres.", "buku", "1AQ00D1srOr53Jjf5w377NkFgLD5V-8e2", "/assets/images/cover-modul.png"],
+    ["art-1", "AD / ART Hasil Kongres Terbaru", "Landasan konstitusional organisasi tingkat nasional.", "buku", "1B0ci-oiR9-izbp-sn0Zhy_sQJ8hRuoqC", "/assets/images/logo-bersama.png"],
+    ["template-1", "Template Surat Permohonan SP Rekomendasi", "Format resmi pengajuan rekomendasi Surat Pengesahan (SP).", "surat", "1JHAH_eeS2504wE6GClRElK_XsaQiDwll", "/assets/images/logo-ipnu.png"]
+  ]);
+
   var settingsObj = {};
   var settingsValues = sheetSettings.getDataRange().getValues();
   for (var k = 1; k < settingsValues.length; k++) {
@@ -511,7 +562,10 @@ function readSpData() {
     makesta: sheetMakestaToObjects(sheetMakesta),
     berita: sheetBeritaToObjects(sheetBerita),
     komentar: sheetKomentarToObjects(sheetKomentar),
-    settings: settingsObj
+    settings: settingsObj,
+    repository: sheetRepoToObjects(sheetRepository),
+    administrasi: sheetAdministrasiToObjects(sheetAdministrasi),
+    agenda: sheetAgendaToObjects(sheetAgenda)
   };
 }
 
@@ -797,24 +851,36 @@ function handleAdminDeleteBerita(ss, data) {
   var sheet = ss.getSheetByName('berita');
   if (!sheet) return createJsonResponse({ status: "error", message: "Sheet berita tidak ditemukan." });
   var values = sheet.getDataRange().getValues();
-  var targetId = String(data.id);
-  
-  for (var i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === targetId) {
-      sheet.deleteRow(i + 1);
-      
-      // Also delete comments associated with this news item
-      var commentSheet = ss.getSheetByName('komentar');
-      if (commentSheet) {
-        var commentValues = commentSheet.getDataRange().getValues();
-        for (var j = commentValues.length - 1; j >= 1; j--) {
-          if (String(commentValues[j][0]) === targetId) {
-            commentSheet.deleteRow(j + 1);
-          }
+  var targetId = data.id !== undefined ? String(data.id) : "";
+  var rowToDelete = -1;
+
+  if (targetId) {
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === targetId) {
+        rowToDelete = i + 1;
+        break;
+      }
+    }
+  } else if (data.index !== undefined) {
+    var idxRow = Number(data.index) + 2;
+    if (idxRow > 1 && idxRow <= sheet.getLastRow()) {
+      rowToDelete = idxRow;
+      targetId = String(values[idxRow - 1][0]);
+    }
+  }
+
+  if (rowToDelete > 1) {
+    sheet.deleteRow(rowToDelete);
+    var commentSheet = ss.getSheetByName('komentar');
+    if (commentSheet && targetId) {
+      var commentValues = commentSheet.getDataRange().getValues();
+      for (var j = commentValues.length - 1; j >= 1; j--) {
+        if (String(commentValues[j][0]) === targetId) {
+          commentSheet.deleteRow(j + 1);
         }
       }
-      return createJsonResponse({ status: "success", message: "Berita berhasil dihapus." });
     }
+    return createJsonResponse({ status: "success", message: "Berita berhasil dihapus." });
   }
   return createJsonResponse({ status: "error", message: "Berita tidak ditemukan." });
 }
@@ -824,21 +890,34 @@ function handleAdminUpdateBerita(ss, data) {
   var sheet = ss.getSheetByName('berita');
   if (!sheet) return createJsonResponse({ status: "error", message: "Sheet berita tidak ditemukan." });
   var values = sheet.getDataRange().getValues();
-  var targetId = String(data.id);
-  
-  for (var i = 1; i < values.length; i++) {
-    if (String(values[i][0]) === targetId) {
-      var imageUrl = data.coverImage || values[i][5];
-      if (data.fileData) {
-        imageUrl = saveFileToDrive(data.fileData, data.fileName, data.fileType);
+  var targetId = data.id !== undefined ? String(data.id) : "";
+  var targetRow = -1;
+
+  if (targetId) {
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === targetId) {
+        targetRow = i + 1;
+        break;
       }
-      
-      sheet.getRange(i + 1, 3).setValue(data.title);
-      sheet.getRange(i + 1, 4).setValue(data.content);
-      sheet.getRange(i + 1, 5).setValue(data.category);
-      sheet.getRange(i + 1, 6).setValue(imageUrl);
-      return createJsonResponse({ status: "success", message: "Berita berhasil diperbarui." });
     }
+  } else if (data.index !== undefined) {
+    var idxRow = Number(data.index) + 2;
+    if (idxRow > 1 && idxRow <= sheet.getLastRow()) {
+      targetRow = idxRow;
+    }
+  }
+
+  if (targetRow > 1) {
+    var imageUrl = data.coverImage || values[targetRow - 1][5];
+    if (data.fileData) {
+      imageUrl = saveFileToDrive(data.fileData, data.fileName, data.fileType);
+    }
+    
+    sheet.getRange(targetRow, 3).setValue(data.title);
+    sheet.getRange(targetRow, 4).setValue(data.content);
+    sheet.getRange(targetRow, 5).setValue(data.category);
+    sheet.getRange(targetRow, 6).setValue(imageUrl);
+    return createJsonResponse({ status: "success", message: "Berita berhasil diperbarui." });
   }
   return createJsonResponse({ status: "error", message: "Berita tidak ditemukan." });
 }
@@ -847,7 +926,7 @@ function handleSubmitLike(ss, data) {
   var sheet = ss.getSheetByName('berita');
   if (!sheet) return createJsonResponse({ status: "error", message: "Sheet berita tidak ditemukan." });
   var values = sheet.getDataRange().getValues();
-  var targetId = String(data.id);
+  var targetId = String(data.newsId || data.id || "");
   
   for (var i = 1; i < values.length; i++) {
     if (String(values[i][0]) === targetId) {
@@ -863,7 +942,7 @@ function handleSubmitView(ss, data) {
   var sheet = ss.getSheetByName('berita');
   if (!sheet) return createJsonResponse({ status: "error", message: "Sheet berita tidak ditemukan." });
   var values = sheet.getDataRange().getValues();
-  var targetId = String(data.id);
+  var targetId = String(data.newsId || data.id || "");
   
   for (var i = 1; i < values.length; i++) {
     if (String(values[i][0]) === targetId) {
@@ -873,6 +952,65 @@ function handleSubmitView(ss, data) {
     }
   }
   return createJsonResponse({ status: "error", message: "Berita tidak ditemukan." });
+}
+
+function sheetRepoToObjects(sheet) {
+  var values = sheet.getDataRange().getValues();
+  var objects = [];
+  if (values.length <= 1) return objects;
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    objects.push({
+      id: String(row[0]).trim(),
+      title: String(row[1]).trim(),
+      description: String(row[2]).trim(),
+      category: String(row[3]).trim(),
+      driveId: String(row[4]).trim(),
+      coverImage: String(row[5] || "/assets/images/cover-modul.png").trim()
+    });
+  }
+  return objects;
+}
+
+function sheetAdministrasiToObjects(sheet) {
+  var values = sheet.getDataRange().getValues();
+  var objects = [];
+  if (values.length <= 1) return objects;
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    objects.push({
+      timestamp: String(row[0]).trim(),
+      ticketNumber: String(row[1]).trim(),
+      pimpinan: String(row[2]).trim(),
+      jenis: String(row[3]).trim(),
+      noSurat: String(row[4]).trim(),
+      tanggal: formatDateValue(row[5]),
+      status: String(row[6]).trim(),
+      catatan: String(row[7] || "").trim()
+    });
+  }
+  return objects;
+}
+
+function sheetAgendaToObjects(sheet) {
+  var values = sheet.getDataRange().getValues();
+  var objects = [];
+  if (values.length <= 1) return objects;
+  for (var i = 1; i < values.length; i++) {
+    var row = values[i];
+    objects.push({
+      id: String(row[0]).trim(),
+      title: String(row[1]).trim(),
+      organizer: String(row[2]).trim(),
+      organizerType: String(row[3]).trim(),
+      date: formatDateValue(row[4]),
+      time: String(row[5]).trim(),
+      location: String(row[6]).trim(),
+      pic: String(row[7]).trim(),
+      status: String(row[8]).trim()
+    });
+  }
+  return objects;
 }
 
 function handleSubmitKomentar(ss, data) {

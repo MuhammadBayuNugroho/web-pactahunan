@@ -56,6 +56,29 @@ export interface RepoItem {
   coverImage: string;
 }
 
+export interface AdministrasiItem {
+  timestamp: string;
+  ticketNumber: string;
+  pimpinan: string;
+  jenis: string;
+  noSurat: string;
+  tanggal: string;
+  status: string;
+  catatan?: string;
+}
+
+export interface AgendaItem {
+  id: string;
+  title: string;
+  organizer: string;
+  organizerType: "PAC" | "PR" | "PK";
+  date: string;
+  time: string;
+  location: string;
+  pic: string;
+  status: "Selesai" | "Mendatang";
+}
+
 export interface SettingsObj {
   pdfIpnuUrl?: string;
   pdfIppnuUrl?: string;
@@ -266,21 +289,39 @@ export function analyzeSpLegality(dateString: string): SpLegalityAnalysis {
   return { diffInDays, cluster, statusLabel, badgeClass };
 }
 
-// Get appsScriptUrl safely (client-side only helper)
-function getAppsScriptUrl(): string {
-  if (typeof window !== "undefined") {
-    return localStorage.getItem("appsScriptUrl") || "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec";
+// Validasi file unggahan sebelum konversi Base64
+export const MAX_UPLOAD_SIZE_BYTES = 4 * 1024 * 1024; // 4 MB
+export const ALLOWED_DOC_TYPES = [
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+
+export function validateUploadFile(
+  file: File,
+  allowedTypes: string[] = ALLOWED_DOC_TYPES,
+  maxBytes: number = MAX_UPLOAD_SIZE_BYTES
+): string | null {
+  if (file.size > maxBytes) {
+    const maxMb = (maxBytes / (1024 * 1024)).toFixed(0);
+    return `Ukuran berkas "${file.name}" melebihi batas maksimal ${maxMb} MB.`;
   }
-  return "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec";
+  if (allowedTypes.length > 0 && file.type && !allowedTypes.includes(file.type)) {
+    return `Format berkas "${file.name}" tidak didukung. Gunakan PDF, JPG, PNG, atau DOCX.`;
+  }
+  return null;
 }
 
-// Fetch all database records
+// Fetch all database records via Next.js server proxy
 export async function getSpData() {
-  const url = getAppsScriptUrl();
   try {
-    const res = await fetch(`${url}?action=getSpData`, { cache: "no-store" });
+    const res = await fetch("/api/gas?action=getSpData", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP error: ${res.status}`);
     const data = await res.json();
+    if (data.status === "error") throw new Error(data.message || "Gagal memuat data");
     const rawIpnu = (data.ipnu || []) as SpItem[];
     const rawIppnu = (data.ippnu || []) as SpItem[];
 
@@ -310,47 +351,49 @@ export async function getSpData() {
     });
 
     return {
-      ipnu:       reconciledIpnu,
-      ippnu:      reconciledIppnu,
-      makesta:    (data.makesta && data.makesta.length > 0 ? data.makesta : mockMakestaData) as MakestaItem[],
-      berita:     (data.berita && data.berita.length > 0 ? data.berita : mockBeritaData) as BeritaItem[],
-      komentar:   (data.komentar   || []) as KomentarItem[],
-      settings:   (data.settings   || {}) as SettingsObj,
-      repository: (data.repository && data.repository.length > 0 ? data.repository : mockRepoData) as RepoItem[],
+      ipnu:         reconciledIpnu,
+      ippnu:        reconciledIppnu,
+      makesta:      (data.makesta && data.makesta.length > 0 ? data.makesta : mockMakestaData) as MakestaItem[],
+      berita:       (data.berita && data.berita.length > 0 ? data.berita : mockBeritaData) as BeritaItem[],
+      komentar:     (data.komentar || []) as KomentarItem[],
+      settings:     (data.settings || {}) as SettingsObj,
+      repository:   (data.repository && data.repository.length > 0 ? data.repository : mockRepoData) as RepoItem[],
+      administrasi: (data.administrasi || []) as AdministrasiItem[],
+      agenda:       (data.agenda || []) as AgendaItem[],
     };
   } catch (err) {
     console.warn("Gagal memuat data dari Google Sheets. Menggunakan data fallback lokal.", err);
     return {
-      ipnu:       mockSpData.ipnu,
-      ippnu:      mockSpData.ippnu,
-      makesta:    mockMakestaData,
-      berita:     mockBeritaData,
-      komentar:   [],
-      settings:   {},
-      repository: mockRepoData,
+      ipnu:         mockSpData.ipnu,
+      ippnu:        mockSpData.ippnu,
+      makesta:      mockMakestaData,
+      berita:       mockBeritaData,
+      komentar:     [],
+      settings:     {},
+      repository:   mockRepoData,
+      administrasi: [] as AdministrasiItem[],
+      agenda:       [] as AgendaItem[],
     };
   }
 }
 
-// Post form submit helper
-async function postToBackend(payload: any) {
-  const url = getAppsScriptUrl();
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      mode: "no-cors",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    return { status: "success", message: "Form berhasil diproses" };
-  } catch (err) {
-    console.error("Gagal mengirim payload ke backend Google Sheets", err);
-    throw err;
+// Post form submit helper via Next.js server proxy (tanpa no-cors)
+async function postToBackend(payload: Record<string, unknown>) {
+  const res = await fetch("/api/gas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({ status: "error", message: "Respons server tidak valid." }));
+  if (!res.ok || data.status === "error") {
+    throw new Error(data.message || `HTTP error: ${res.status}`);
   }
+  return data;
 }
 
 // Submit SP Form
 export async function submitSpForm(data: {
+  ticketNumber?: string;
   banom: "ipnu" | "ippnu";
   unitName: string;
   spNumber: string;
@@ -373,6 +416,7 @@ export async function submitSpForm(data: {
 
 // Submit Undangan Form
 export async function submitUndanganForm(data: {
+  ticketNumber?: string;
   pimpinan: string;
   nomorSurat: string;
   pengirim: string;
@@ -410,65 +454,71 @@ export async function submitKaderisasiForm(data: {
   });
 }
 
-// Admin Action helper
-async function postAdminAction(action: string, payload: any, pin: string) {
+// Admin Action helper (PIN disuntikkan otomatis oleh server proxy /api/gas)
+async function postAdminAction(action: string, payload: Record<string, unknown>) {
   return postToBackend({
     action,
-    adminPin: pin,
     ...payload,
   });
 }
 
-export async function adminAddSp(banom: "ipnu" | "ippnu", item: SpItem, pin: string) {
-  return postAdminAction("adminAddSp", { banom, ...item }, pin);
+export async function adminAddSp(banom: "ipnu" | "ippnu", item: SpItem, _pin?: string) {
+  return postAdminAction("adminAddSp", { banom, ...item });
 }
 
-export async function adminUpdateSp(banom: "ipnu" | "ippnu", index: number, item: SpItem, pin: string) {
-  return postAdminAction("adminUpdateSp", { banom, index, ...item }, pin);
+export async function adminUpdateSp(banom: "ipnu" | "ippnu", index: number, item: SpItem, _pin?: string) {
+  return postAdminAction("adminUpdateSp", { banom, index, ...item });
 }
 
-export async function adminDeleteSp(banom: "ipnu" | "ippnu", index: number, pin: string) {
-  return postAdminAction("adminDeleteSp", { banom, index }, pin);
+export async function adminDeleteSp(banom: "ipnu" | "ippnu", index: number, _pin?: string) {
+  return postAdminAction("adminDeleteSp", { banom, index });
 }
 
-export async function adminAddMakesta(item: MakestaItem, pin: string) {
-  return postAdminAction("adminAddMakesta", item, pin);
+export async function adminAddMakesta(item: MakestaItem, _pin?: string) {
+  return postAdminAction("adminAddMakesta", item as unknown as Record<string, unknown>);
 }
 
-export async function adminUpdateMakesta(index: number, item: MakestaItem, pin: string) {
-  return postAdminAction("adminUpdateMakesta", { index, ...item }, pin);
+export async function adminUpdateMakesta(index: number, item: MakestaItem, _pin?: string) {
+  return postAdminAction("adminUpdateMakesta", { index, ...item });
 }
 
-export async function adminDeleteMakesta(index: number, pin: string) {
-  return postAdminAction("adminDeleteMakesta", { index }, pin);
+export async function adminDeleteMakesta(index: number, _pin?: string) {
+  return postAdminAction("adminDeleteMakesta", { index });
 }
 
-export async function adminAddRepo(item: RepoItem, pin: string) {
-  return postAdminAction("adminAddRepo", item, pin);
+export async function adminAddRepo(item: RepoItem, _pin?: string) {
+  return postAdminAction("adminAddRepo", item as unknown as Record<string, unknown>);
 }
 
-export async function adminUpdateRepo(index: number, item: RepoItem, pin: string) {
-  return postAdminAction("adminUpdateRepo", { index, ...item }, pin);
+export async function adminUpdateRepo(index: number, item: RepoItem, _pin?: string) {
+  return postAdminAction("adminUpdateRepo", { index, ...item });
 }
 
-export async function adminDeleteRepo(index: number, pin: string) {
-  return postAdminAction("adminDeleteRepo", { index }, pin);
+export async function adminDeleteRepo(index: number, _pin?: string) {
+  return postAdminAction("adminDeleteRepo", { index });
 }
 
-export async function adminAddBerita(item: Partial<BeritaItem>, pin: string) {
-  return postAdminAction("adminAddBerita", item, pin);
+export async function adminAddBerita(item: Partial<BeritaItem> & Record<string, unknown>, _pin?: string) {
+  return postAdminAction("adminAddBerita", item);
 }
 
-export async function adminUpdateBerita(index: number, item: Partial<BeritaItem>, pin: string) {
-  return postAdminAction("adminUpdateBerita", { index, ...item }, pin);
+export async function adminUpdateBerita(index: number, item: Partial<BeritaItem> & Record<string, unknown>, _pin?: string) {
+  return postAdminAction("adminUpdateBerita", { index, ...item });
 }
 
-export async function adminDeleteBerita(index: number, pin: string) {
-  return postAdminAction("adminDeleteBerita", { index }, pin);
+export async function adminDeleteBerita(indexOrId: number | string, _pin?: string) {
+  if (typeof indexOrId === "string") {
+    return postAdminAction("adminDeleteBerita", { id: indexOrId });
+  }
+  return postAdminAction("adminDeleteBerita", { index: indexOrId });
 }
 
-export async function adminUpdateSettings(settings: SettingsObj, pin: string) {
-  return postAdminAction("adminUpdateSettings", settings, pin);
+export async function adminUpdateSettings(settings: SettingsObj, _pin?: string) {
+  return postAdminAction("adminUpdateSettings", settings as unknown as Record<string, unknown>);
+}
+
+export async function adminUpdateLetterStatus(ticketNumber: string, status: string, catatan: string) {
+  return postAdminAction("adminUpdateLetterStatus", { ticketNumber, status, catatan });
 }
 
 export async function submitLike(newsId: string) {

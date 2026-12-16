@@ -40,19 +40,12 @@ export function createLogEntry(params: CreateLogParams): ActivityLog {
 /**
  * Menyimpan Activity Log ke Google Apps Script backend
  */
-export async function sendActivityLog(log: ActivityLog, scriptUrl?: string): Promise<boolean> {
-  const url =
-    scriptUrl ||
-    (typeof window !== "undefined"
-      ? localStorage.getItem("appsScriptUrl") || ""
-      : "https://script.google.com/macros/s/AKfycbwkcijUZyu64TO2Z_aIf3qxr3bnrlj3YNFS2kOHm1yNmU2c6_aTzLhrySrSTwM_3clH/exec");
-
-  if (!url) return false;
+export async function sendActivityLog(log: ActivityLog): Promise<boolean> {
+  if (typeof window === "undefined") return false;
 
   try {
-    await fetch(url, {
+    const res = await fetch("/api/gas", {
       method: "POST",
-      mode: "no-cors",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...log,
@@ -60,7 +53,7 @@ export async function sendActivityLog(log: ActivityLog, scriptUrl?: string): Pro
         action: "logActivity",
       }),
     });
-    return true;
+    return res.ok;
   } catch (err) {
     console.error("Gagal mengirim activity log ke server:", err);
     return false;

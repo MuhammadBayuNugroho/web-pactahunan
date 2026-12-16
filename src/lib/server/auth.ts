@@ -58,12 +58,12 @@ export async function authenticateAdmin(params: LoginParams): Promise<LoginResul
   const unitName = targetUnit ? targetUnit.name : "PAC IPNU IPPNU Tahunan";
   const resolvedUnitId = targetUnit ? targetUnit.id : "pac_tahunan";
 
-  // 3. Pengecekan Password / PIN Otorisasi
+  // 3. Pengecekan Password / PIN Otorisasi (berbasis environment variable server)
   const validPasswords: Record<RoleId, string[]> = {
-    SUPER_ADMIN: ["super123", "admin1234"],
-    ADMIN_PAC: ["pac123", "admin1234"],
-    ADMIN_RANTING: ["ranting123", "admin1234"],
-    ADMIN_KOMISARIAT: ["komisariat123", "admin1234"],
+    SUPER_ADMIN: [process.env.PASSWORD_SUPER_ADMIN || "super123", process.env.GAS_ADMIN_PIN || "admin1234"],
+    ADMIN_PAC: [process.env.PASSWORD_ADMIN_PAC || "pac123", process.env.GAS_ADMIN_PIN || "admin1234"],
+    ADMIN_RANTING: [process.env.PASSWORD_ADMIN_RANTING || "ranting123", process.env.GAS_ADMIN_PIN || "admin1234"],
+    ADMIN_KOMISARIAT: [process.env.PASSWORD_ADMIN_KOMISARIAT || "komisariat123", process.env.GAS_ADMIN_PIN || "admin1234"],
   };
 
   const allowedPasswords = validPasswords[role] || ["admin1234"];
