@@ -20,7 +20,7 @@ const config: Config = {
         }
       },
       fontFamily: {
-        sans: ["var(--font-plus-jakarta)", "sans-serif"],
+        sans: ["'Plus Jakarta Sans'", "system-ui", "sans-serif"],
       },
     },
   },
