@@ -3,6 +3,7 @@ import "./globals.css";
 import { AppProvider } from "@/lib/context/AppContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import WelcomeSplash from "@/components/WelcomeSplash";
 
 export const metadata: Metadata = {
   title: "PAC IPNU IPPNU Tahunan - Portal Data Terpadu",
@@ -30,6 +31,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col justify-between antialiased bg-slate-50 text-slate-900 selection:bg-brand-purple selection:text-white">
         <AppProvider>
+          <WelcomeSplash />
           <Navbar />
           <main className="flex-grow w-full">
             {children}
